@@ -1,0 +1,39 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,float,graphicx}
+
+\begin{document}
+
+Results include 22 participants. Of these, 20 completed all five sessions. As for the other two, one did a completely new layout for their final session, and one did a new layout in the second session.
+Another 4 completed just one (non-practice) session, but I think that's too little data to include.
+For completeness, another 8 participants stopped during or after the practice session.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=.5\textwidth]{figures/corr_tiperr_precv1.pdf}
+    \caption{\textbf{Correlation between the absolute value of the estimated tip error and recall probability.} $r=-.57,p<.01$.}
+    \label{fig:corr_tiperr_prec}
+\end{figure}
+
+\begin{table}[h]
+\begin{tabular}{lll} 
+Effect & Mean (SE) & $p$  \\ \hline 
+Intercept & 0.559 (0.892) & 0.531 \\ 
+Tip, Studied Items & 0.902 (0.076) & $<0.0001$ \\
+Tip, Recalled Items & 0.155 (0.074) & 0.036 \\ 
+Interaction: Tip, Studied vs. Recalled & -0.003 (0.001) & 0.082
+\end{tabular}
+\caption{$SubjectEstValue \sim 1 + TipStudied*TipRecalled + (1|Subject)$. $R^2=0.84$. (Noteworthy that both tip estimate terms are significant and nearly sum to 1, whereas neither the intercept nor the interaction is significant.)}
+\label{tab:linreg_estval}
+\end{table}
+
+\newpage
+Other possible results
+\begin{itemize}
+\item
+I think we can just state in words in the methods that recall probability and temporal clustering didn't differ between lists with autocorrelated or randomly assigned tip values, so we collapse across these list types for subsequent analyses.
+
+\item
+SPC, PFR and lag-CRP all look as expected, but I'm not sure it's worth showing these unless a reviewer asks?
+
+\end{itemize}
+\end{document}
