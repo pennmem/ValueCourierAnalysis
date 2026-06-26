@@ -1,19 +1,153 @@
+\documentclass{article}
+\usepackage{amsmath,amstext,amssymb,booktabs,color,float,multirow,soul,url}
+\usepackage{hyperref}
+
+\begin{document}
+
 \section{Method}
 \subsection{Participants}
 
 \subsection{Sampling Procedures}
-Flyers etc. Recruitment, consent, experiment design and compensation procedures followed UPenn's Internal Review Board, and check that were in accordance with the 1964 Helsinki Declaration. Bonus for value estimate
+Recruitment, consent, experiment design and compensation procedures followed the University of Pennsylvania Internal Review Board. Subjects were paid a base rate of \$15 per completed session and a completion bonus of \$50 for all sessions. In addition, subjects were given a bonus of up to \$10 per session based on tip value estimation accuracy and free recall accuracy.
 
 \subsubsection{Data Diagnosis}
-However much data we could collect in a semester.
+Twenty-two subjects completed the study. Two subjects each had one session excluded due to an experimental error which created a new, unpracticed spatial layout rather than the spatial layout provided in the practice session (see Procedure). 
+% LJL: Four participants who dropped out after one experimental session were excluded due to insufficient data?? but we do include in the online study...
+%LJL: If a motivation for number of subjects is needed: We collected as much data as possible during a single semester session?
 
 \subsection{Materials}
-Subjects studied lists of values and items embedded in a virtual town. The town consisted of 25 businesses, each in a distinct location. \hl{In addition to a large banner displaying the business name, each business was distinct from other business visual features identifiable from a distance. The town also contained other non-identified buildings, a park and smaller props such as trees, benches, trash cans, and mailboxes. Town layout remained consistent across subjects. However, target locations varied randomly across subjects (e.g. the location of the Craft Store for one subject could be the location of the Bakery for another).} For a given subject, the locations of businesses remained consistent across all sessions. 
-\hl{The environment was created and displayed using an in-house C\# library that interacted with Unity, a widely used game engine. We created the 3-D models used in the virtual environment using the Town Constructor~3 Asset Pack on the Unity Asset Store.} To-be delivered items were drawn from a pool of xx words, and words never repeated within a session.
+Subjects studied lists of items and values embedded in a virtual town. The town consisted of 25 businesses, each in a distinct location, as well as a landmark post office. In addition to a large banner displaying the business name, each business was distinct from other business visual features identifiable from a distance. The town also contained other non-identified buildings, a park and smaller props such as trees, benches, trash cans, and mailboxes. Town layout remained consistent across subjects. However, target locations varied randomly across subjects (e.g. the location of the Craft Store for one subject could be the location of the Bakery for another). For a given subject, the locations of businesses remained consistent across all sessions. 
+The environment was created and displayed using an in-house C\# library that interacted with Unity, a widely used game engine. We created the 3-D models used in the virtual environment using the Town Constructor~3 Asset Pack on the Unity Asset Store. To-be delivered items were drawn from a pool of 374 words, and words never repeated within a session.
 
 \subsection{Procedure}
-Subjects played the role of a courier in a hybrid spatial-episodic memory task, riding a bicycle and delivering labeled items to businesses located within the virtual town using a video game controller. The experiment played comparably to desktop and console navigation-based video games. Each experimental session consisted of a set of delivery days (see Figure \ref{fig:paradigm}A) of items, and items never repeated within a session. All subjects completed five sessions each with 10 delivery days. \hl{Practice session?} 
+Subjects played the role of a courier in a hybrid spatial-episodic memory task, riding a bicycle and delivering labeled items to businesses located within the virtual town using a video game controller. The experiment played comparably to desktop and console navigation-based video games. Each experimental session consisted of a set of delivery days of items, and items never repeated within a session. The first session consists of a town learning day, two practice delivery days, and five delivery days. During the town learning day, the player traveled in to all stores in a predetermined order to learn their locations. The subjects then completed five sessions each with 10 delivery days. Sessions were at least one day apart.
 
-Each delivery day consisted of a navigation phase followed by two recall tasks (see Figure \ref{fig:paradigm}A). For the navigation phase of each delivery day, 15 of the 25 total businesses were chosen as target locations in a pseudo-random sequence subject to the constraint that business $i+1$ could not be seen from the location of business $i$.  This methodology ensured that subjects had to search for the next business guided by their knowledge of the spatial layout of the town.  The randomization further minimized any positive correlation between spatial and temporal proximity.   Subjects navigated to each location sequentially according to instructions presented on screen (see Figure \ref{fig:paradigm}A). Upon arrival at the first 15 businesses, subjects waited for 1000ms $\pm$ a 250 ms jitter, after which a word appeared on screen for 1600ms seconds while it was dictated aloud. Also appearing with the to-be-delivered item was its associated tip, $[1,50] \in \mathbb{Z}$. Each delivered item was semantically related to its target business (e.g., item \emph{dough} with business \emph{pizza shop}), however, items within a delivery day bore no particular semantic relation to one another. Immediately following word presentation, the next on-screen navigation instruction appeared (e.g. "please find the Pet Store"). At the 15th location, rather than item presentation, the subject then provided an estimate of the mean value of the day's tips. Next, subjects saw a black screen and heard a beep, indicating the beginning of the free recall phase. During free recall, subjects had 90 seconds to recall as many items from this delivery day as they could in any order. Vocal responses were recorded and annotated offline. 
+Each delivery day included a navigation phase followed by two recall tasks. During the navigation phase, subjects started at the post office and visited 15 of the 25 total businesses via a route using an algorithm aimed to minimize total Euclidean distance traveled among businesses while avoiding repeating store-to-store transitions within a session. Subjects navigated to each location sequentially according to instructions presented on screen. If and only if subjects could not find the store within 10 seconds and were 40 in-game units away, an arrow appeared in front of the subject to guide them to the store. Upon arrival to a store, subjects waited for 1000~ms $\pm$ a 250 ms jitter, after which a word appeared on screen for 3000~ms seconds. An associated tip, $[1,50] \in \mathbb{Z}$ was presented at the same time as the word. Each delivered item was semantically related to its target business (e.g., item \emph{dough} with business \emph{pizza shop}). However, items within a delivery day bore no particular semantic relation to one another.
 
-The tip values were randomly chosen to have one of two possible structures for serial positions xx-xx (1) randomly selected with replacement from a distribution with a mean selected from xx and . (2) For both types of list structures, items in primacy and recency positions (xx-xx, xx-xx, respectively), were xx. 
+For each list, tip values were randomly drawn without replacement so that five values each were (a) less than 25; (b) greater than or equal to 25; (c) other remaining values. Based on the mean and standard deviation of this set of tip values, they were then rescaled by randomly selecting a mean and standard deviation from the uniform ranges of $[8,42]$ and $[5,15]$, respectively. The tip values were randomly chosen to have one of two possible structures across serial positions. Because initial analyses indicated no significant differences between list structures in recall probability or value estimation, we do not consider these differences further. 
+%LJL: I don't think it's worth explaining the temporal autocorrelated list structure in so much detail, but also don't mind adding more sentences about it if I'm overrruled.
+
+Immediately following word presentation, the next on-screen navigation instruction appeared (e.g. "please find the Pet Store").  After visiting all stores, the subjects were prompted to return the post office which caused the screen to go black and a fixation cross to appear. After 10~s, the fixation cross disappeared and subjects typed in their average tip estimate from that delivery day, pressing return to submit their response. Guesses not in $[1,50] \in \mathbb{Z}$ range were rejected and the subjects were asked to submit another guess. After value recall, a beep was played to indicating the beginning of the free recall phase. During free recall, subjects had 75 seconds to recall as many items from this delivery day as they could in any order. Vocal responses were recorded and annotated offline. After each free recall period, a screen which showed how many days have been completed appeared and prompted the subject to press "X" to continue to the next delivery day. 
+
+Halfway through the delivery days --- after 2 days on the first session and after 5 days on all others --- subjects were given a short break and prompted to press ``X'' to continue.
+ At the end of the experiment, the game calculated the subject's average value guess accuracy across delivery days according to §\ref{subsec:path-alg} and displayed the value guess portion of the bonus.
+
+\subsubsection{Path Generation Algorithm} \label{subsec:path-alg}
+The path generation algorithm was made to minimize total Euclidean distance while avoiding repeating store-to-store transitions within a session. This constraint served two purposes: to limit session duration to a 
+feasible length, and to ensure sufficient discriminability between routes 
+such that each could plausibly elicit a distinct neural response.
+This problem is analogous to the Traveling Salesman Problem (TSP), a computationally-complex Computer Science problem, so we opted to pre-compute paths using an approximate TSP solver. The algorithm is described in the following procedure:
+
+\begin{enumerate}
+    \item The positions of all stores, road intersections, and store-to-intersection connections were logged manually. These were used to construct an undirected graph $G = (V, E)$ representing the environment, where $V$ was the node set (stores and intersections) and $E \subseteq V \times V$ was the edge set (roads).
+
+    \item Dijkstra's algorithm, which calculates the shortest distance between all pairs of nodes, was run on $G$ to create a weighted adjacency matrix that listed the realistic traveling distance between each pair of stores.
+
+    \item For each simulated delivery day, a random subset of $15$ stores was drawn (out of the $25$ deliverable stores, excluding the post office). The $15 \times 15$ submatrix was sliced directly from the precomputed all-pairs distance matrix, so every entry already encoded the true road-network travel cost between that pair of stores (the sum of squared-Euclidean edge weights along the shortest road path) rather than a straight-line estimate. Subsets which disconnected the grah were discarded.
+
+    \item A near-optimal visiting order over the $K$ sampled stores was then determined by solving a $15$-node Travelling Salesman Problem (TSP) on this submatrix. Because the TSP is NP-hard, we did not search for a provably optimal tour; instead we used the constraint-programming routing solver in Google OR-Tools to obtain a high-quality approximate solution. The problem was posed as a single-vehicle open path with a fixed start and end node. Visiting exactly $15$ stores was enforced in two ways: (i) each non-endpoint node was placed in its own \emph{disjunction} with a large s15ip penalty, making it strongly preferable to include rather than drop a node, and (ii) an auxiliary unit-weight ``count'' dimension constrained the route to exactly $14$ arcs. The solver first constructed a feasible tour with the \texttt{PATH\_CHEAPEST\_ARC} greedy heuristic (repeatedly extending the path along the cheapest available edge), and then refined it with the \texttt{GUIDED\_LOCAL\_SEARCH} metaheuristic, which escaped local optima by penalizing features of previously visited solutions while applying local moves (e.g.\ 2-opt and \texttt{Or}-opt). The search terminated at a fixed wall-clock time limit, with an optional early stop once no improving solution had been found for a set interval. The resulting node order, together with its total cost, was recorded as one candidate delivery route. The near-optimal solver was executed $100{,}000$ times, and each resulting route along with its reversal was logged, yielding approximately $200{,}000$ unique routes after deduplication. 
+    \item From this large pool of route candidates, routes were filtered according 
+to the following criteria. First, any route whose first or last store was 
+not within close proximity to the post office was discarded. The remaining 
+routes were then winnowed to a maximally diverse subset using the following 
+procedure:
+
+\begin{enumerate}
+    \item The Hamming distance was computed between each pair of routes. 
+    For two routes $r = (r_1, r_2, \ldots, r_n)$ and 
+    $s = (s_1, s_2, \ldots, s_n)$, this is defined as
+    
+    \begin{equation}
+        d_H(r, s) = \sum_{i=1}^{n} \mathbf{1}[r_i \neq s_i],
+    \end{equation}
+    
+    where $\mathbf{1}[\cdot]$ is the indicator function.
+    
+    \item Starting from each candidate route, a pool was greedily 
+    constructed by iteratively adding routes whose Hamming distance from 
+    all previously selected routes was at least $12$.
+    
+    \item The pool with the greatest number of routes was retained.
+\end{enumerate}
+
+
+    \item Filtering yielded $99$ short, well-separated routes, which were randomly selected without replacement at the start of each game.
+\end{enumerate}
+\subsubsection{Value Generation Algorithm}
+
+Item values were generated using the \textit{TemporalStorePoints} 
+algorithm, which produced a list of numerical values with a structured 
+temporal organization and scaled them to approximate a randomly sampled 
+target mean and standard deviation. The algorithm proceeded as follows.
+
+\begin{enumerate}
+
+    \item \textbf{Define buffers and parameters.} Each list of 15 values 
+    was divided into four contiguous sections: a primacy buffer (2 items), 
+    the first half of the main buffer (5 items), the second half of the 
+    main buffer (5 items), and a recency buffer (3 items). Global bounds 
+    were set to $v_{\min} = 1$, $v_{\max} = 50$, with midpoint 
+    $v_{\text{mid}} = 25$.
+
+    \item \textbf{Assign high/low value groups.} One half of the main 
+    buffer was randomly designated to receive values above $v_{\text{mid}}$; 
+    the other half received values below it.
+
+    \item \textbf{Sample main buffer values.} For each half, 
+    $n_{\text{chosen}}$ values were drawn from the designated range (above 
+    or below $v_{\text{mid}}$), and the remaining slots were filled from 
+    the opposite range. Items within each half were then randomly shuffled.
+
+    \item \textbf{Assign primacy and recency buffers.} The remaining 
+    unused values were sampled without replacement to fill the primacy 
+    and recency buffers.
+
+    \item \textbf{Concatenate sections.} The four sections were joined in 
+    order: primacy $\to$ first half $\to$ second half $\to$ recency.
+
+    \item \textbf{Set target distribution parameters.} A target mean 
+    $\mu^*$ was sampled uniformly from $[8,\, 42]$ and a target standard 
+    deviation $\sigma^*$ from $[5,\, 15]$; the target variance was 
+    ${\sigma^*}^2$.
+
+    \item \textbf{Normalize and scale.} Let $\hat{\mu}$ and $\hat{\sigma}^2$ 
+    denote the current mean and variance of the list. Each value was 
+    rescaled as
+    
+    \begin{equation}
+        v_i \leftarrow \operatorname{clamp}\!\left(
+            \mu^* + (v_i - \hat{\mu})\sqrt{\frac{{\sigma^*}^2}{\hat{\sigma}^2}},\;
+            v_{\min},\; v_{\max}
+        \right).
+    \end{equation}
+
+    \item \textbf{Mean correction.} The residual mean offset 
+    $\delta = \mu^* - \bar{v}$ was added to all values, ensuring the 
+    final mean fell within $\pm 0.1$ of $\mu^*$. Values were then rounded 
+    to the nearest integer and clamped to $[v_{\min}, v_{\max}]$.
+
+    \item \textbf{Output.} The algorithm returned an array of integer 
+    values that approximated $(\mu^*, \sigma^*)$ while preserving the 
+    primacy--main--recency buffer structure.
+
+\end{enumerate}
+
+\subsubsection{Bonus Compensation Algorithm}
+\label{subsec:bonus-alg}
+
+Participants received a performance bonus of up to \$10 based on the 
+accuracy of their value recall. The bonus was computed as follows. First, 
+the actual average value was computed for each list and summed across lists 
+to yield $S_{\text{actual}} = \sum_{l} \bar{v}_l$. Next, the total 
+guessing error was computed as the sum of absolute deviations between each 
+recalled estimate and the corresponding list average, 
+$S_{\text{error}} = \sum_{l} |\hat{v}_l - \bar{v}_l|$. A multiplier was 
+then derived as
+
+\begin{equation}
+    m = 1 - \frac{S_{\text{error}}}{S_{\text{actual}}},
+\end{equation}
+
+\noindent and the final bonus payment was $p = m \times \$10$.
+
+\end{document}
