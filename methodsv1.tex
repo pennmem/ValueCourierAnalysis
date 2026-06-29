@@ -1,6 +1,5 @@
 \documentclass{article}
-\usepackage{amsmath,amstext,amssymb,booktabs,color,float,multirow,soul,url}
-\usepackage{hyperref}
+\usepackage{amsmath,amstext,amssymb,booktabs,color,courier,hyperref,float,multirow,soul,url}
 
 \begin{document}
 
@@ -24,14 +23,38 @@ Subjects played the role of a courier in a hybrid spatial-episodic memory task, 
 
 Each delivery day included a navigation phase followed by two recall tasks. During the navigation phase, subjects started at the post office and visited 15 of the 25 total businesses via a route using an algorithm aimed to minimize total Euclidean distance traveled among businesses while avoiding repeating store-to-store transitions within a session. Subjects navigated to each location sequentially according to instructions presented on screen. If and only if subjects could not find the store within 10 seconds and were 40 in-game units away, an arrow appeared in front of the subject to guide them to the store. Upon arrival to a store, subjects waited for 1000~ms $\pm$ a 250 ms jitter, after which a word appeared on screen for 3000~ms seconds. An associated tip, $[1,50] \in \mathbb{Z}$ was presented at the same time as the word. Each delivered item was semantically related to its target business (e.g., item \emph{dough} with business \emph{pizza shop}). However, items within a delivery day bore no particular semantic relation to one another.
 
-For each list, tip values were randomly drawn without replacement so that five values each were (a) less than 25; (b) greater than or equal to 25; (c) other remaining values. Based on the mean and standard deviation of this set of tip values, they were then rescaled by randomly selecting a mean and standard deviation from the uniform ranges of $[8,42]$ and $[5,15]$, respectively. The tip values were randomly chosen to have one of two possible structures across serial positions. Because initial analyses indicated no significant differences between list structures in recall probability or value estimation, we do not consider these differences further. 
+For each list, tip values were randomly drawn without replacement so that five values each were (a) less than 25; (b) greater than or equal to 25; (c) other remaining values. Based on the mean and standard deviation of this set of tip values, they were then rescaled by randomly selecting a mean and standard deviation from the uniform ranges of $[8,42]$ and $[5,15]$, respectively. The tip values were randomly chosen to have one of two possible structures across serial positions. However, because initial analyses indicated no significant differences in recall probability or value estimation error between list structures, $p's>0.4$, we do not incorporate differences by list structure into subsequent analyses.
 %LJL: I don't think it's worth explaining the temporal autocorrelated list structure in so much detail, but also don't mind adding more sentences about it if I'm overrruled.
 
 Immediately following word presentation, the next on-screen navigation instruction appeared (e.g. "please find the Pet Store").  After visiting all stores, the subjects were prompted to return the post office which caused the screen to go black and a fixation cross to appear. After 10~s, the fixation cross disappeared and subjects typed in their average tip estimate from that delivery day, pressing return to submit their response. Guesses not in $[1,50] \in \mathbb{Z}$ range were rejected and the subjects were asked to submit another guess. After value recall, a beep was played to indicating the beginning of the free recall phase. During free recall, subjects had 75 seconds to recall as many items from this delivery day as they could in any order. Vocal responses were recorded and annotated offline. After each free recall period, a screen which showed how many days have been completed appeared and prompted the subject to press "X" to continue to the next delivery day. 
 
 Halfway through the delivery days --- after 2 days on the first session and after 5 days on all others --- subjects were given a short break and prompted to press ``X'' to continue.
  At the end of the experiment, the game calculated the subject's average value guess accuracy across delivery days according to §\ref{subsec:path-alg} and displayed the value guess portion of the bonus.
+ 
+ \subsection{Analysis}
+ The linear regression was fit using \texttt{fitlme} in Matlab to estimate 
+ 
+ \begin{equation}
+ \widehat{v_e} = \beta_0 + \beta_1 v_s + \beta_2 v_r + \beta_3 v_s v_r + \epsilon,
+ \end{equation}
+ %SubjectEstValue \sim 1 + TipStudied*TipRecalled + (1|Subject). 
+ 
+ \noindent
+ where
 
+ \noindent
+$v_e =$~a subject's estimated tip value from a single list,
+
+ \noindent
+$v_s =$~tip value averaged across all studied items from a list,
+
+ \noindent
+$v_r =$~tip value averaged across all correctly recalled items from a list,
+ 
+ \noindent
+ $\beta_0$ varied by subject.
+
+\subsection{Additional algorithms}
 \subsubsection{Path Generation Algorithm} \label{subsec:path-alg}
 The path generation algorithm was made to minimize total Euclidean distance while avoiding repeating store-to-store transitions within a session. This constraint served two purposes: to limit session duration to a 
 feasible length, and to ensure sufficient discriminability between routes 
