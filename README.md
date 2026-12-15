@@ -2,6 +2,8 @@
 
 Here we've got utils, experiment descriptions and data structures of imports
 
+- .vscode is automatically created to store workspace-specific config on env preferencess, editor settings, formatting
+
 # Goliath pull process
 
 - There's a file on Goliath that describes what to do when you need fresh data
