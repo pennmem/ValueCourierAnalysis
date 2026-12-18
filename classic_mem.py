@@ -7,6 +7,7 @@ import pandas as pd
 
 LIST_LENGTH = 15
 LIST = ["subject", "session", "trial"]
+LIST_TYPES = ["random", "temporal"]
 
 
 # =========== PREP ===========
@@ -68,6 +69,17 @@ def get_said_sequences(events):
     return sequences
 
 
+def get_list_types(events):
+    """
+
+    Gives the type of each list {(subject, session, list number): "random" or "temporal"}
+    Same keys as get_said_sequences, so the two go together
+
+    """
+    words = events[events.trial_type == "WORD"]
+    return dict(zip(zip(words.subject, words.session, words.trial), words.list_type))
+
+
 def people_with_enough_lists(words, min_lists=20):
     """
 
@@ -83,27 +95,39 @@ def people_with_enough_lists(words, min_lists=20):
 
 
 
-def recall_probability(words, people):
+def recall_probability(words, people, by_type=False):
     """
 
     Returns avg number per person as word recalled / all words available; avg across people
+    by_type=True: the same for random and temporal lists apart
     
     """
     per_person = words.groupby("subject").recalled.mean()
 
+    # One row per person, one column per list type. The average is then one value per list type.
+    if by_type:
+        per_person = words.groupby(["subject", "list_type"]).recalled.mean().unstack("list_type")
+
     too_few = [person for person in per_person.index if person not in people]
-    average = per_person[people].mean()
+    average = per_person.loc[people].mean()
     return per_person, too_few, average
 
 
-def serial_position_curve(words, people):
+def serial_position_curve(words, people, by_type=False):
     """
 
     Gives one row per person, it is their SPC (across all lists how many times position was recalled / how many times it was available)
     Gives mean for each position across people and SEM
+    by_type=True: mean and SEM get one column per list type
 
     """
-  
+    # The same calculation twice: on the random lists only, then on the temporal lists only.
+    if by_type:
+        mean, error = {}, {}
+        for which in LIST_TYPES:
+            mean[which], error[which] = serial_position_curve(words[words.list_type == which], people)
+        return pd.DataFrame(mean), pd.DataFrame(error)
+
     per_person = words.groupby(["subject", "serialpos"]).recalled.mean().unstack()
     per_person = per_person.loc[people]
 
@@ -112,12 +136,31 @@ def serial_position_curve(words, people):
     return mean, error
 
 
-def first_recall(sequences, people):
+def _for_each_type(calculate, sequences, people, list_types):
+    """
+
+    Runs first_recall or lag_crp twice: on the random lists only, then on the temporal lists only
+    Gives mean and SEM with one column per list type
+
+    """
+    mean, error = {}, {}
+    for which in LIST_TYPES:
+        these = {this_list: sequence for this_list, sequence in sequences.items()
+                 if list_types[this_list] == which}
+        mean[which], error[which] = calculate(these, people)
+    return pd.DataFrame(mean), pd.DataFrame(error)
+
+
+def first_recall(sequences, people, list_types=None):
     """
     For each person, number of times a word with X position was said first / number of lists (one list = one chance)
     One row per list -> one row per person -> one value per position
     Final is for each position avg across all ppl first recall probability with error
+    Pass list_types (from get_list_types): mean and SEM get one column per list type
     """
+    if list_types is not None:
+        return _for_each_type(first_recall, sequences, people, list_types)
+
     first_said = pd.DataFrame(
         [{"subject": subject, "first": sequence[0] if sequence else 0}
          for (subject, session, trial), sequence in sequences.items()])
@@ -131,12 +174,16 @@ def first_recall(sequences, people):
     return mean, error
 
 
-def lag_crp(sequences, people):
+def lag_crp(sequences, people, list_types=None):
     """
     For jumps across two consecutive reecalls, times it happened / times it was available 
     Before each jump, ask "what words are still unsaid and how far is each one" adds +1 to every possible lag
     Skip pairs with intrusions or repeats
+    Pass list_types (from get_list_types): mean and SEM get one column per list type
     """
+    if list_types is not None:
+        return _for_each_type(lag_crp, sequences, people, list_types)
+
     made = Counter()       
     possible = Counter()    
 

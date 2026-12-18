@@ -29,21 +29,20 @@ def get_spoken_numbers(events):
 
     recalled = said[said.trial_type == "REC_WORD"]
     recalled = recalled[recalled.intrusion == False]
-    recalled = recalled.drop_duplicates(LIST + ["item_name"])
+    recalled = recalled.drop_duplicates(LIST + ["item_name"]).copy()
+    recalled["recall_order"] = recalled.groupby(LIST).cumcount() + 1
 
     next_is_number = recalled.next_type == "ITEM_VALUE_RECALL"
     is_possible_tip = recalled.spoken.between(LOWEST_TIP, HIGHEST_TIP)
     recalled = recalled[next_is_number & is_possible_tip]
 
     shown = words[LIST + ["list_type", "item_name", "serialpos", "value"]].rename(columns={"value": "tip"})
-    pairs = recalled[LIST + ["item_name", "spoken"]].merge(shown, on=LIST + ["item_name"])
-
+    pairs = recalled[LIST + ["item_name", "recall_order", "spoken"]].merge(shown, on=LIST + ["item_name"])
     for column in ["serialpos", "tip", "spoken"]:
         pairs[column] = pairs[column].astype(int)
     pairs["error"] = pairs.spoken - pairs.tip
 
-    return pairs[LIST + ["list_type", "item_name", "serialpos", "tip", "spoken", "error"]]
-
+    return pairs[LIST + ["list_type", "item_name", "serialpos", "recall_order", "tip", "spoken", "error"]]
 
 def get_typed_averages(events):
     """
