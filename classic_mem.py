@@ -82,7 +82,7 @@ def get_list_types(events):
 
 def people_with_enough_lists(words, min_lists=20):
     """
-
+    
     Marks ppl that have at least 2 sessions completed not including zero
     
     """
@@ -104,7 +104,6 @@ def recall_probability(words, people, by_type=False):
     """
     per_person = words.groupby("subject").recalled.mean()
 
-    # One row per person, one column per list type. The average is then one value per list type.
     if by_type:
         per_person = words.groupby(["subject", "list_type"]).recalled.mean().unstack("list_type")
 
@@ -121,7 +120,6 @@ def serial_position_curve(words, people, by_type=False):
     by_type=True: mean and SEM get one column per list type
 
     """
-    # The same calculation twice: on the random lists only, then on the temporal lists only.
     if by_type:
         mean, error = {}, {}
         for which in LIST_TYPES:

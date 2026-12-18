@@ -97,7 +97,6 @@ def error_histogram(spoken, by_type=False):
 
     outside = (spoken.error.abs() > BIGGEST_ERROR_SHOWN).mean()
 
-    # One column per list type, each divided by its own number of spoken numbers.
     if by_type:
         how_many = spoken.groupby("list_type").error.value_counts().unstack("list_type", fill_value=0)
         n_spoken = spoken.groupby("list_type").size()
