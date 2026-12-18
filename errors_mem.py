@@ -116,3 +116,22 @@ def right_by_order(spoken, people, within=0):
         error[which] = per_person.std(ddof=1) / np.sqrt(per_person.notna().sum())
 
     return pd.DataFrame(mean), pd.DataFrame(error), n_people
+
+
+def for_each_within(calculate, spoken, people, withins=(0, 3, 10)):
+    """
+
+    Runs right_by_position or right_by_order once per version of "right" (exact, off by 3 at most, off by 10 at most)
+    and keeps the "all lists" column of each
+
+    Gives mean and SEM with one column per version: 0, 3, 10
+
+    """
+    mean, error = {}, {}
+    for within in withins:
+        # right_by_order gives a third thing back (n_people), which is not needed here.
+        result = calculate(spoken, people, within)
+        mean[within] = result[0]["all lists"]
+        error[within] = result[1]["all lists"]
+
+    return pd.DataFrame(mean), pd.DataFrame(error)

@@ -37,7 +37,7 @@ from matplotlib.ticker import PercentFormatter
 # =====================================================================
 
 OUTPUT_DIR = "figures"
-FIGURE_FORMATS = ["png", "pdf"]
+FIGURE_FORMATS = ["png"]        # add "pdf" here to also save a PDF of every graph
 
 # These formats are saved with a see-through background, to lay over a slide.
 # The others get the BACKGROUND colour. [] = every format gets BACKGROUND.
@@ -695,6 +695,7 @@ def lag_crp_by_type(mean, error=None, close_up=4,
 # =====================================================================
 # THE NUMBER MEMORY GRAPHS  (one function per graph)
 # =====================================================================
+# No titles on these graphs: the slide says what they are.
 
 def error_histogram(share, outside=None, note=None,
                     save_as="numbers_mem/1_spoken_number_error"):
@@ -721,7 +722,6 @@ def error_histogram(share, outside=None, note=None,
     left, right = new_graph(panels=2, width=6.5)
 
     bars(share.index, share, ax=left, percent=True,
-         title="How far off was each spoken number?",
          xlabel="number said minus the true tip",
          ylabel="share of all spoken numbers",
          xticks=ticks, ylim=(0, 1))
@@ -729,7 +729,6 @@ def error_histogram(share, outside=None, note=None,
               color=TEXT, fontsize=10, va="center")
 
     bars(misses.index, misses, ax=right, percent=True,
-         title='The same, without the "exactly right" bar',
          xlabel="number said minus the true tip",
          ylabel="share of all spoken numbers",
          xticks=ticks,
@@ -753,7 +752,6 @@ def share_exact(per_person, too_few=None, average=None,
     dots(per_person, hollow=too_few,
          filled_label="enough lists (in the average)" if has_hollow else None,
          hollow_label="too few lists" if has_hollow else None,
-         title="Spoken numbers exactly right, one dot per person",
          xlabel="people, ordered from lowest to highest",
          ylabel="share of their spoken numbers that were exactly right",
          ylim=(0, 1.05),
@@ -775,7 +773,6 @@ def typed_vs_true(true_average, typed_average, note=None,
     """
     scatter(true_average, typed_average,
             limits=(0, 50), diagonal="perfect",
-            title="Typed average against the true average, one dot per list",
             xlabel="true average tip of the list",
             ylabel="average the person typed",
             note=note,
@@ -803,7 +800,6 @@ def typed_error(per_person, too_few=None, average=None, benchmark=None,
     ax = dots(per_person, hollow=too_few,
               filled_label="enough lists (in the average)" if has_hollow else None,
               hollow_label="too few lists" if has_hollow else None,
-              title="How far off the typed average was, one dot per person",
               xlabel="people, ordered from most to least accurate",
               ylabel="average miss, in tip points (lower = more accurate)",
               ylim=(0, float(highest) * 1.15),
@@ -885,7 +881,6 @@ def error_histogram_by_type(share, outside=None, note=None,
         exact = share.loc[0, list_type]
 
         bars(share.index, share[list_type], ax=left, color=color, percent=True,
-             title=f"{list_type.capitalize()} lists: how far off was each number?",
              xlabel="number said minus the true tip",
              ylabel=f"share of numbers, {list_type} lists",
              xticks=ticks, ylim=(0, 1))
@@ -893,7 +888,6 @@ def error_histogram_by_type(share, outside=None, note=None,
                   color=TEXT, fontsize=10, va="center")
 
         bars(misses.index, misses[list_type], ax=right, color=color, percent=True,
-             title='The same, without the "exactly right" bar',
              xlabel="number said minus the true tip",
              ylabel=f"share of numbers, {list_type} lists",
              xticks=ticks, ylim=(0, top))
@@ -916,7 +910,6 @@ def share_exact_by_type(per_person, too_few=None, average=None, note=None,
          note         small text under the graph
     """
     ax = _dots_by_type(per_person, too_few, average, digits=3,
-                       title="Spoken numbers exactly right, random against temporal lists",
                        xlabel="people, ordered from lowest to highest",
                        ylabel="share of their spoken numbers that were exactly right",
                        ylim=(0, 1.05), note=note)
@@ -935,14 +928,14 @@ def typed_vs_true_by_type(true_average, typed_average, note=None,
     Optional, drawn only if passed:
          note   small text under the graph (who and how much is in it)
     """
-    panels = new_graph(panels=len(TYPE_COLORS), width=6.5, height=7.2)
+    panels = new_graph(panels=len(TYPE_COLORS), width=6.5, height=6.3)
 
+    # No titles, so the y label says which list type the panel shows.
     for ax, (list_type, color) in zip(panels, TYPE_COLORS.items()):
         scatter(true_average[list_type], typed_average[list_type], ax=ax, color=color,
                 limits=(0, 50), diagonal="perfect",
-                title=f"{list_type.capitalize()} lists: typed against true average",
                 xlabel="true average tip of the list",
-                ylabel="average the person typed")
+                ylabel=f"average the person typed, {list_type} lists")
 
     # The note goes under the last panel only.
     _add_extras(ax, None, "true average tip of the list", None, None, None,
@@ -967,7 +960,6 @@ def typed_error_by_type(per_person, too_few=None, average=None, benchmark=None,
     highest = max(value for value in [per_person.max().max(), benchmark] if value is not None)
 
     ax = _dots_by_type(per_person, too_few, average, digits=2,
-                       title="How far off the typed average was, random against temporal lists",
                        xlabel="people, ordered from most to least accurate",
                        ylabel="average miss, in tip points (lower = more accurate)",
                        ylim=(0, float(highest) * 1.25), note=note)
@@ -985,6 +977,13 @@ def typed_error_by_type(per_person, too_few=None, average=None, benchmark=None,
 # Colours of the stacked bars, from the bottom of the bar up:
 # right, three sizes of wrong (light to dark blue), no number, not recalled.
 OUTCOME_COLORS = [YELLOW, "#b9cffb", BLUE, "#2f57b0", "#a3a08a", "#55554e"]
+
+
+# Colours of the three versions of "right" when they share one graph:
+# exactly right, off by 3 at most, off by 10 at most.
+# The same yellow, light blue and blue as in the stacked bars above, so
+# "exactly right" and each size of miss look the same in both graphs.
+WITHIN_COLORS = {0: OUTCOME_COLORS[0], 3: OUTCOME_COLORS[1], 10: OUTCOME_COLORS[2]}
 
 
 def _who(n_people, error):
@@ -1042,6 +1041,69 @@ def _all_and_by_type(mean, error, title, xlabel, ylabel, note, save_as):
         save(right, save_as)
 
 
+def _right_together(mean, error, xlabel, save_as):
+    """
+    The versions of "right" as lines on one graph, all lists.
+    The lines never cross: a number that is exactly right is also off by 3
+    at most, so a looser version is always the higher line.
+
+    In:  mean, error   tables: one row per x, one column per version of
+                       "right" (0, 3, 10). error can be None.
+    """
+    ax = new_graph(width=7, height=4.2)
+    x = np.asarray(mean.index, dtype=float)
+
+    # All of these lines sit near the top, so the y axis starts at 0.5, not 0.
+    lowest = mean.min().min() if error is None else (mean - error).min().min()
+    bottom = 0.5 if lowest > 0.6 else 0
+
+    # The loosest version is drawn first, so the exact line ends up on top.
+    # Each line is moved sideways a little, so the error bars stay apart.
+    versions = sorted(mean.columns, reverse=True)
+    for number, within in enumerate(versions):
+        nudge = (number - (len(versions) - 1) / 2) * 0.1
+        curve(x + nudge, mean[within], None if error is None else error[within], ax=ax,
+              label=_right(within)[0], color=WITHIN_COLORS[within], size=7,
+              xlabel=xlabel, ylabel="share of spoken numbers that were right",
+              xticks=mean.index, ylim=(bottom, 1.03))
+
+    # The legend is one row in the empty room at the bottom, strictest first.
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles[::-1], labels[::-1], ncol=len(versions), frameon=False,
+              loc="lower center", labelcolor=TEXT)
+
+    if save_as is not None:
+        save(ax, save_as)
+
+
+def right_by_position_together(mean, error=None, save_as="number_errors/1_by_position"):
+    """
+    Share of spoken numbers that were right, at each list position.
+    One graph, all lists, one line per version of "right".
+
+    In:  mean       table: one row per list position, one column per
+                    version of "right" (0, 3, 10)
+
+    Optional, drawn only if passed:
+         error      same shape as `mean`; error bar at every point
+    """
+    _right_together(mean, error, "position of the word in the list", save_as)
+
+
+def right_by_order_together(mean, error=None, save_as="number_errors/3_by_recall_order"):
+    """
+    Share of spoken numbers that were right, at each place in the recall.
+    One graph, all lists, one line per version of "right".
+
+    In:  mean       table: one row per recall order, one column per
+                    version of "right" (0, 3, 10)
+
+    Optional, drawn only if passed:
+         error      same shape as `mean`; error bar at every point
+    """
+    _right_together(mean, error, "recall order (1 = the first word recalled in the list)", save_as)
+
+
 def right_by_position(mean, error=None, within=0, n_people=None, save_as="auto"):
     """
     Share of spoken numbers that were right, at each list position.
@@ -1068,39 +1130,74 @@ def right_by_position(mean, error=None, within=0, n_people=None, save_as="auto")
                      save_as=save_as)
 
 
-def outcomes_by_position(shares, n_people=None,
+def _outcome_panels(shares, names, leave_out, note, save_as):
+    """
+    One figure of stacked bars, with one panel per name.
+
+    In:  shares      tables by name (see outcomes_by_position)
+         names       which of those tables to draw, left to right
+         leave_out   the outcomes not to draw (a list, can be empty)
+         note        small text under the last panel, or None
+    """
+    # Room for the legend is added once, to the right of the last panel.
+    panels = new_graph(panels=len(names), width=5 + 3 / len(names), height=5)
+    if len(names) == 1:
+        panels = [panels]
+
+    for ax, name in zip(panels, names):
+        is_first = name == names[0]
+        is_last = name == names[-1]
+
+        # Colours and stripes are picked from the full table, before anything
+        # is left out, so each outcome looks the same whatever is drawn.
+        every = shares[name]
+        wrong = list(every.columns[1:4])
+        kept = [column for column in every.columns if column not in leave_out]
+        table = every[kept]
+
+        # A figure with one panel needs no title; with more, the title tells them apart.
+        title = None
+        if len(names) > 1:
+            title = name.capitalize() if "lists" in name else f"{name.capitalize()} lists"
+
+        stacked_bars(table, ax=ax,
+                     colors=[OUTCOME_COLORS[list(every.columns).index(column)] for column in kept],
+                     striped=[column for column in wrong if column in kept],
+                     legend=is_last,
+                     title=title,
+                     xlabel="position of the word in the list",
+                     ylabel="share of shown words" if is_first else None,
+                     xticks=table.index, ylim=(0, 1),
+                     note=note if is_last else None,
+                     save_as=save_as if is_last else None)
+
+
+def outcomes_by_position(shares, leave_out=None, n_people=None,
                          save_as="number_errors/2_outcomes_by_position"):
     """
-    What happened to every shown word, at each list position.
-    One panel of stacked bars per table: all lists, random, temporal.
+    What happened to every shown word, at each list position, as stacked bars.
+    Two figures:
+        <save_as>           all lists, one panel
+        <save_as>_by_type   random lists and temporal lists, two panels
 
     In:  shares     tables by name: {"all lists": table, "random": ..., "temporal": ...}
                     Each table: one row per list position, one column per
                     outcome, in stacking order. Columns 2 to 4 are the
                     wrong numbers; they are drawn striped.
 
-    Optional, drawn only if passed:
-         n_people   adds "N people." under the graph
+    Optional, each used only if passed:
+         leave_out  the outcomes not to draw. The other outcomes keep their
+                    height and colour, so a bar then stops below 1.
+         n_people   adds "N people." under each figure
     """
-    names = list(shares)
-    panels = new_graph(panels=len(names), width=5.4, height=5.5)
     note = None if n_people is None else f"Average of {n_people} people. Striped = the number was wrong."
+    leave_out = [] if leave_out is None else leave_out
 
-    for ax, name in zip(panels, names):
-        table = shares[name]
-        is_first = name == names[0]
-        is_last = name == names[-1]
+    by_type = [name for name in shares if name in TYPE_COLORS]
+    the_rest = [name for name in shares if name not in TYPE_COLORS]
 
-        stacked_bars(table, ax=ax,
-                     colors=OUTCOME_COLORS,
-                     striped=list(table.columns[1:4]),
-                     legend=is_last,
-                     title=name.capitalize() if "lists" in name else f"{name.capitalize()} lists",
-                     xlabel="position of the word in the list",
-                     ylabel="share of shown words" if is_first else None,
-                     xticks=table.index, ylim=(0, 1),
-                     note=note if is_last else None,
-                     save_as=save_as if is_last else None)
+    _outcome_panels(shares, the_rest, leave_out, note, save_as)
+    _outcome_panels(shares, by_type, leave_out, note, f"{save_as}_by_type")
 
 
 def right_by_order(mean, error=None, within=0, n_people=None, save_as="auto"):

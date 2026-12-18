@@ -38,6 +38,11 @@ OUTPUT_DIR = "."
 # Folders that are not real participants.
 EXCLUDE_SUBJECTS = ["LTP9999"]
 
+# Folders saved under a mistyped ID:  folder name -> the real participant.
+# Their sessions are added to the real participant. To throw a folder's
+# data away instead, put it in EXCLUDE_SUBJECTS.
+RENAME_SUBJECTS = {"LTP965": "LTP695"}
+
 EXPERIMENT = "VCFROP"
 WORDS_PER_LIST = 15
 RECALL_MS = 75_000              # length of the recall recording
@@ -537,17 +542,25 @@ def main():
                  f"Run this from the top VCFROP folder, or edit DATA_DIR.")
 
     all_rows, skipped = [], []
+    built = set()                   # (subject, session) already in the table
 
     for subject_dir in sorted(data_dir.glob("LTP*")):
-        subject = subject_dir.name
-        if not subject_dir.is_dir() or subject in EXCLUDE_SUBJECTS:
+        folder = subject_dir.name
+        if not subject_dir.is_dir() or folder in EXCLUDE_SUBJECTS:
             continue
-        print(subject)
+        subject = RENAME_SUBJECTS.get(folder, folder)
+        print(folder if subject == folder else f"{folder} -> {subject}")
         pool = read_wordpool(subject_dir)
 
         session_dirs = sorted(subject_dir.glob("session_*"), key=lambda d: int(d.name.split("_")[1]))
         for session_dir in session_dirs:
             session = int(session_dir.name.split("_")[1])
+
+            # A renamed folder must not add a session its participant already has.
+            if (subject, session) in built:
+                skipped.append(f"{subject} session {session}: folder {folder} holds it too; kept the first")
+                continue
+            built.add((subject, session))
 
             # One bad session must not stop the whole build.
             try:
@@ -559,6 +572,10 @@ def main():
     events = pd.DataFrame(all_rows, columns=COLUMNS)
     for column in INTEGER_COLUMNS:
         events[column] = pd.to_numeric(events[column]).round().astype("Int64")
+
+    # Renamed folders are read out of turn, so put each participant's sessions together.
+    # A stable sort keeps the time order inside every session.
+    events = events.sort_values(["subject", "session"], kind="stable", ignore_index=True)
 
     write_outputs(events, skipped)
     print(f"\nWrote {len(events)} rows to vcfrop_events.csv")

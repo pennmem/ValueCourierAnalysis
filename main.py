@@ -61,13 +61,13 @@ typed = num.get_typed_averages(chosen)           # one row per list
 num.print_counts(chosen, spoken, typed)          # how much data goes in
 
 share, outside = num.error_histogram(spoken)
-draw.error_histogram(share, outside, note=num.describe(spoken, "spoken numbers"))
+draw.error_histogram(share)
 
 per_person, too_few, average = num.share_exact(spoken, people)
 draw.share_exact(per_person, too_few, average)
 
 true_average, typed_average = num.typed_vs_true(typed)
-draw.typed_vs_true(true_average, typed_average, note=num.describe(typed))
+draw.typed_vs_true(true_average, typed_average)
 
 per_person, too_few, average, benchmark = num.typed_error(typed, people)
 draw.typed_error(per_person, too_few, average, benchmark)
@@ -75,12 +75,12 @@ draw.typed_error(per_person, too_few, average, benchmark)
 # numbers, random against temporal lists
 
 share, outside = num.error_histogram(spoken, by_type=True)
-draw.error_histogram_by_type(share, outside, note=num.describe(spoken, "spoken numbers", by_type=True))
+draw.error_histogram_by_type(share)
 
 per_person, too_few, average = num.share_exact(spoken, people, by_type=True)
 draw.share_exact_by_type(per_person, too_few, average)
 
-draw.typed_vs_true_by_type(true_average, typed_average, note=num.describe(typed, by_type=True))
+draw.typed_vs_true_by_type(true_average, typed_average)
 
 per_person, too_few, average, benchmark = num.typed_error(typed, people, by_type=True)
 draw.typed_error_by_type(per_person, too_few, average, benchmark)
@@ -94,8 +94,16 @@ for within in [0, 3, 10]:
     mean, error, n_people = err.right_by_order(spoken, people, within)
     draw.right_by_order(mean, error, within, n_people=n_people)
 
+# the three versions of "right" on one graph, all lists
+
+mean, error = err.for_each_within(err.right_by_position, spoken, people)
+draw.right_by_position_together(mean, error)
+
+mean, error = err.for_each_within(err.right_by_order, spoken, people)
+draw.right_by_order_together(mean, error)
+
 shares = err.outcomes_by_position(words, spoken, people)
-draw.outcomes_by_position(shares, n_people=len(people))
+draw.outcomes_by_position(shares, leave_out=["recalled, no number", "not recalled"])
 
 # typed average, regression 
 

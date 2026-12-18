@@ -6,8 +6,8 @@ Here we've got utils, experiment descriptions and data structures of imports
 
 # Goliath pull process
 
-- There's a file on Goliath that describes what to do when you need fresh data
-- vcfrop_export_2026-12-15.tgz lands on your computer, go into VCFROP folder
+- Once you airdropped the file from goliath, write "bash ~/bin/vcfrop_import.sh ~/Downloads/vcfrop_export_<date>.tgz"
+- Put cml folder into VCFROP folder replacing current one
 - wordpool (373 words repeated across all experiments), all_items, all_stores, language are identical across all folders
 - Inside session folder:
     - session.jsonl is game's full log, mostly movement
