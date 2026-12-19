@@ -1,21 +1,3 @@
-"""
-build_vcfrop_events.py
-
-Turns the raw VCFROP data folder into ONE events table.
-
-Run it from the top VCFROP folder:
-
-    python build_vcfrop_events.py
-
-In:   DATA_DIR/LTPxxx/session_N/    (session.jsonl, *.lst, *.ann)
-Out:  vcfrop_events.csv             one row per event (word shown, word said, ...)
-      vcfrop_events.json            what every column and row type means
-      vcfrop_build_log.txt          problems found + what is annotated
-
-The table holds only what was RECORDED. Nothing is scored here.
-"Was this word recalled?" and "which number goes with which word?"
-belong in analysis helpers that read this table.
-"""
 
 import json
 import re
@@ -24,23 +6,27 @@ from pathlib import Path
 
 import pandas as pd
 
+# Turns the raw VCFROP data folder into one events table
+# Run from the top VCFROP folder: python build_events.py
+# In:  DATA_DIR/LTPxxx/session_N/ (session.jsonl, *.lst, *.ann)
+# Out: vcfrop_events.csv (one row per event), vcfrop_events.json (what columns and row types mean),
+#      vcfrop_build_log.txt (problems found + what is annotated)
+# Only what was recorded goes in, nothing is scored here (that is beh_helpers.py)
 
-# =====================================================================
-# SETTINGS  (the only part you should need to edit)
-# =====================================================================
 
-# Folder that holds the LTPxxx participant folders.
+# =========== SETTINGS ===========
+
+
+# Folder with the LTPxxx participant folders
 DATA_DIR = "cml/data/eeg/scalp/ltp/VCFROP"
 
-# Where the three output files go ("." = the folder you run from).
+# Where the three output files go
 OUTPUT_DIR = "."
 
-# Folders that are not real participants.
+# Not real participants
 EXCLUDE_SUBJECTS = ["LTP9999"]
 
-# Folders saved under a mistyped ID:  folder name -> the real participant.
-# Their sessions are added to the real participant. To throw a folder's
-# data away instead, put it in EXCLUDE_SUBJECTS.
+# Mistyped folder name -> real participant, the sessions are added to the real one
 RENAME_SUBJECTS = {"LTP965": "LTP695"}
 
 EXPERIMENT = "VCFROP"
@@ -49,12 +35,10 @@ RECALL_MS = 75_000              # length of the recall recording
 VALUE_RANGE = (1, 50)           # tips are whole numbers in this range
 
 
-# =====================================================================
-# NAMES
-# =====================================================================
+# =========== NAMES ===========
 
-# Game-log event  ->  row type in our table.
-# Events that are not listed here are ignored.
+
+# Game-log event -> row type, events not listed are ignored
 MARKERS = {
     "versions":                      "SESS_START",          # the game was launched
     "start deliveries":              "TRIAL_START",         # a list begins
@@ -71,7 +55,7 @@ MARKERS = {
     "final compensation":            "FINAL_COMPENSATION",
 }
 
-# Row type  ->  what it means.
+# Row type -> what it means
 TRIAL_TYPE_INFO = {
     "WORD":               "A word shown with its tip (game log).",
     "AVG_VALUE_RECALL":   "The average tip the participant typed (game log).",
@@ -90,7 +74,7 @@ TRIAL_TYPE_INFO = {
     "PRACTICE_*":         "Same as above, for a practice list (session 0 only).",
 }
 
-# Column  ->  what it means.  This is also the column order of the CSV.
+# Column -> what it means, also the column order of the CSV
 COLUMN_INFO = {
     "subject":      "Participant ID.",
     "experiment":   "Always VCFROP.",
@@ -116,42 +100,57 @@ COLUMN_INFO = {
 }
 COLUMNS = list(COLUMN_INFO)
 
-# What a list gets when it has no annotation file.
+# What a list gets when it has no .ann file
 NOT_ANNOTATED = {"ann_status": "none", "annotator": "", "ann_from_draft": False}
 
-# Columns that hold whole numbers.
 INTEGER_COLUMNS = ["session", "trial", "mstime", "rectime", "item_num", "serialpos", "value"]
 
 
-# =====================================================================
-# PROBLEM REPORT
-# =====================================================================
+# =========== PROBLEM REPORT ===========
+
 
 PROBLEMS = []
 
 def report(where, message):
-    """Remember a problem for the build log. Nothing is changed in the data."""
+    """
+
+    Saves a problem for the build log, changes nothing in the data
+
+    """
     PROBLEMS.append(f"{where}: {message}")
 
 
-# =====================================================================
-# SMALL HELPERS
-# =====================================================================
+
+# =========== SMALL HELPERS ===========
+
+
 
 def join_chars(x):
-    """The game logs text as a list of single characters. Glue it back together."""
+    """
+
+    The game logs text as a list of single characters, this glues it back
+
+    """
     if isinstance(x, list) and all(isinstance(c, str) and len(c) <= 1 for c in x):
         return "".join(x)
     return x
 
 
 def clean_word(text):
-    """One spelling everywhere:  'x-ray machine' -> 'X-RAY_MACHINE'."""
+    """
+
+    One spelling everywhere, e.g 'x-ray machine' -> 'X-RAY_MACHINE'
+
+    """
     return re.sub(r"\s+", "_", str(text).strip().upper())
 
 
 def to_int(text):
-    """' 30 ' -> 30.  Anything that is not a whole number -> None."""
+    """
+
+    ' 30 ' -> 30, anything that is not a whole number -> None
+
+    """
     try:
         return int(str(text).strip())
     except ValueError:
@@ -159,22 +158,28 @@ def to_int(text):
 
 
 def parse_position(text):
-    """'(2.86, 0.23, 57.81)' -> (2.86, 57.81).  The middle number is height."""
+    """
+
+    '(2.86, 0.23, 57.81)' -> (2.86, 57.81), the middle number is height
+
+    """
     numbers = re.findall(r"-?\d+\.?\d*", str(text))
     if len(numbers) != 3:
         return None, None
     return float(numbers[0]), float(numbers[2])
 
 
-# =====================================================================
-# READING THE RAW FILES
-# =====================================================================
+
+# =========== READING THE RAW FILES ===========
+
+
 
 def read_wordpool(subject_dir):
     """
-    In:  a participant folder.
-    Out: {word: number}. The number is the word's place among the unique
-         words of wordpool.txt (the file repeats the pool once per launch).
+
+    Gives {word: number}, the number is the word's place among the unique words of wordpool.txt
+    (the file repeats the pool once per launch)
+
     """
     path = subject_dir / "wordpool.txt"
     if not path.exists():
@@ -187,9 +192,10 @@ def read_wordpool(subject_dir):
 
 def read_game_log(path, where):
     """
-    In:  path to session.jsonl.
-    Out: [(event name, details, time in ms), ...] for the events in MARKERS,
-         in file order. Player-position and key lines are skipped.
+
+    Gives [(event name, details, time in ms), ...] for the events in MARKERS, in file order
+    Player-position and key lines are skipped
+
     """
     skip = ('{"type":"PlayerTransform"', '{"type":"key press/release"')
     events = []
@@ -215,17 +221,16 @@ def read_game_log(path, where):
 
 def read_ann(path, where):
     """
-    In:  one annotation file.
-    Out: header   status      'human' = a person saved this file
-                              'auto'  = machine draft nobody has opened
-                  annotator   the person's name, or ''
-                  from_draft  True if the file started as a machine draft
-         spoken   [(ms from recording start, pool number, text), ...]
+
+    Reads one .ann file, gives header and spoken
+    header: ann_status ('human' = a person saved it, 'auto' = machine draft nobody opened), annotator, ann_from_draft
+    spoken: [(ms from recording start, pool number, text), ...]
+
     """
     annotator, from_draft, spoken = "", False, []
 
     for line in path.read_text(errors="replace").split("\n"):
-        if line.startswith("#"):                      # header line
+        if line.startswith("#"):
             if line.startswith("#Annotator:"):
                 annotator = line.split(":", 1)[1].strip()
             if line.startswith("#autoann"):
@@ -240,7 +245,7 @@ def read_ann(path, where):
         except (ValueError, IndexError):
             report(where, f"cannot read line {line!r} in {path.name}")
 
-    # The annotation program writes the person's name when they save.
+    # The annotation program writes the person's name when they save
     if annotator:
         status = "human"
     elif from_draft:
@@ -253,15 +258,17 @@ def read_ann(path, where):
     return header, spoken
 
 
-# =====================================================================
-# TURNING THE RAW FILES INTO ROWS
-# =====================================================================
+
+# =========== RAW FILES -> ROWS ===========
+
+
 
 def rows_from_log(events):
     """
-    In:  events from read_game_log().
-    Out: one row (a dict) per event. Each row also carries three working
-         fields: its list number, practice yes/no, and which launch it is from.
+
+    Makes one row (a dict) per event from read_game_log
+    Each row also carries its list number, practice T/F, and which launch it is from
+
     """
     rows = []
     launch, trial, practice = 0, None, False
@@ -269,7 +276,6 @@ def rows_from_log(events):
     for name, details, time in events:
         row = {"trial_type": MARKERS[name], "mstime": time}
 
-        # Keep track of where we are in the session.
         if name == "versions":
             launch += 1
             trial, practice = None, False
@@ -277,7 +283,6 @@ def rows_from_log(events):
             trial = details.get("trial number")
             practice = "practice" in name
 
-        # Details that only some events carry.
         if name == "object presentation begins":
             store_x, store_z = parse_position(details.get("store position"))
             row.update(
@@ -303,7 +308,7 @@ def rows_from_log(events):
         row.update(trial=trial, practice=practice, launch=launch)
         rows.append(row)
 
-        # The list is over once the recall recording stops.
+        # The list is over once the recall recording stops
         if name == "object recall recording stop":
             trial, practice = None, False
 
@@ -312,13 +317,11 @@ def rows_from_log(events):
 
 def drop_restarted_lists(rows, where):
     """
-    If the game was relaunched and a list was shown again, keep only the last
-    showing. That is the one the recordings and annotations belong to.
 
-    In:  rows from rows_from_log().
-    Out: the same rows without the earlier showings.
+    If the game was relaunched and a list was shown again, keeps only the last showing
+    (the one the recordings and annotations belong to)
+
     """
-    # For every list: the last launch in which its words were shown.
     last_launch = {}
     for row in rows:
         if row["trial_type"] == "WORD":
@@ -340,27 +343,29 @@ def drop_restarted_lists(rows, where):
 
 def classify_spoken(text):
     """
-    In:  the text of one annotation line, e.g. 'TUNIC', '19' or '<>'.
-    Out: the row type.
+
+    Gives the row type of one annotation line, e.g 'TUNIC', '19' or '<>'
+
     """
     if text == "<>":
-        return "REC_WORD_VV"            # a sound that is not a word
+        return "REC_WORD_VV"
     if text.isdigit():
-        return "ITEM_VALUE_RECALL"      # a spoken number
-    return "REC_WORD"                   # everything else counts as a word
+        return "ITEM_VALUE_RECALL"
+    return "REC_WORD"
 
 
 def rows_from_annotations(session_dir, rec_start, where):
     """
-    In:  session_dir   folder with the .ann files
-         rec_start     {(practice, list number): mstime of REC_START}
-    Out: rows          one row per thing said
-         annotation    {(practice, list number): header from read_ann()}
+
+    Makes one row per thing said, from the .ann files of a session
+    rec_start is {(practice, list number): mstime of REC_START}
+    Also gives {(practice, list number): header from read_ann}
+
     """
     rows, annotation = [], {}
 
     for path in sorted(session_dir.glob("*.ann")):
-        # '3.ann' -> list 3,  'practice-0.ann' -> practice list 0
+        # '3.ann' -> list 3, 'practice-0.ann' -> practice list 0
         match = re.fullmatch(r"(practice-)?(\d+)\.ann", path.name)
         if not match:
             continue
@@ -387,29 +392,29 @@ def rows_from_annotations(session_dir, rec_start, where):
     return rows, annotation
 
 
-# =====================================================================
-# ONE SESSION
-# =====================================================================
+
+# =========== ONE SESSION ===========
+
+
 
 def build_session(subject, session, session_dir, pool):
     """
-    In:  one session folder and the participant's word pool.
-    Out: that session's rows, in time order.
+
+    Gives the rows of one session in time order: game log rows + annotation rows
+
     """
     where = f"{subject} session {session}"
 
-    # 1. Game log -> rows.
     events = read_game_log(session_dir / "session.jsonl", where)
     rows = rows_from_log(events)
     rows = drop_restarted_lists(rows, where)
 
-    # 2. Annotation files -> rows.
     rec_start = {(row["practice"], row["trial"]): row["mstime"]
                  for row in rows if row["trial_type"] == "REC_START"}
     spoken_rows, annotation = rows_from_annotations(session_dir, rec_start, where)
     rows += spoken_rows
 
-    # 3. Fill in what is the same for a whole list or a whole session.
+    # Fill in what is the same for a whole list or session
     list_type = {(row["practice"], row["trial"]): row["list_type"]
                  for row in rows if row["trial_type"] == "WORD"}
 
@@ -429,7 +434,7 @@ def build_session(subject, session, session_dir, pool):
         if row["practice"]:
             row["trial_type"] = "PRACTICE_" + row["trial_type"]
 
-    # 4. Time order. Rows without a time go last.
+    # Rows without a time go last
     rows.sort(key=lambda row: float("inf") if row["mstime"] is None else row["mstime"])
 
     check_session(pd.DataFrame(rows, columns=COLUMNS), session_dir, pool, where)
@@ -437,34 +442,33 @@ def build_session(subject, session, session_dir, pool):
 
 
 def check_session(table, session_dir, pool, where):
-    """Look for problems in one session. Reports them; changes nothing."""
+    """
 
-    # --- every real list ---
+    Looks for problems in one session and reports them, changes nothing
+
+    """
     words = table[table.trial_type == "WORD"]
     for trial, shown in words.groupby("trial"):
         trial = int(trial)
         here = f"{where} list {trial}"
 
-        # 15 words, in positions 1 to 15.
         positions = [int(p) for p in shown.serialpos]
         if positions != list(range(1, WORDS_PER_LIST + 1)):
             report(here, f"expected positions 1-{WORDS_PER_LIST}, found {positions}")
 
-        # Same words as the .lst file (its last 15 lines, if the list was shown twice).
+        # Same words as the .lst file (its last 15 lines if the list was shown twice)
         lst_file = session_dir / f"{trial}.lst"
         if lst_file.exists():
             lst_words = [clean_word(w) for w in lst_file.read_text().split("\n") if w.strip()]
             if lst_words[-len(shown):] != list(shown.item_name):
                 report(here, "words in the game log differ from the .lst file")
 
-        # One typed average, and the logged true mean equals the mean of the tips.
         typed = table[(table.trial_type == "AVG_VALUE_RECALL") & (table.trial == trial)]
         if len(typed) != 1:
             report(here, f"{len(typed)} typed averages (expected 1)")
         elif abs(typed.list_mean.iloc[0] - shown.value.mean()) > 0.01:
             report(here, "logged true mean differs from the mean of the tips")
 
-    # --- everything said ---
     spoken = table[table.rectime.notna()]
     for row in spoken.itertuples():
         here = f"{where} list {int(row.trial)}"
@@ -486,14 +490,17 @@ def check_session(table, session_dir, pool, where):
                              f"but the pool says {pool.get(row.item_name)}")
 
 
-# =====================================================================
-# OUTPUT
-# =====================================================================
+
+# =========== OUTPUT ===========
+
+
 
 def coverage_table(events):
     """
-    Out: text table, one row per participant, one column per session.
-         Each cell is  lists run / annotated by a person / machine draft.
+
+    Gives a text table, one row per participant, one column per session
+    Each cell is lists run / annotated by a person / machine draft
+
     """
     lists = events[events.trial_type == "WORD"].drop_duplicates(["subject", "session", "trial"])
     cells = lists.groupby(["subject", "session"]).ann_status.apply(
@@ -502,7 +509,11 @@ def coverage_table(events):
 
 
 def write_outputs(events, skipped):
-    """Write the table, its description, and the build log."""
+    """
+
+    Writes the table, its description, and the build log
+
+    """
     out = Path(OUTPUT_DIR)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -531,9 +542,10 @@ def write_outputs(events, skipped):
     (out / "vcfrop_build_log.txt").write_text("\n".join(log) + "\n")
 
 
-# =====================================================================
-# MAIN
-# =====================================================================
+
+# =========== MAIN ===========
+
+
 
 def main():
     data_dir = Path(DATA_DIR)
@@ -556,25 +568,24 @@ def main():
         for session_dir in session_dirs:
             session = int(session_dir.name.split("_")[1])
 
-            # A renamed folder must not add a session its participant already has.
+            # A renamed folder must not add a session its participant already has
             if (subject, session) in built:
                 skipped.append(f"{subject} session {session}: folder {folder} holds it too; kept the first")
                 continue
             built.add((subject, session))
 
-            # One bad session must not stop the whole build.
+            # One bad session must not stop the whole build
             try:
                 all_rows += build_session(subject, session, session_dir, pool)
             except Exception as error:
                 skipped.append(f"{subject} session {session}: {type(error).__name__}: {error}")
 
-    # One table, fixed column order, whole numbers stored as whole numbers.
     events = pd.DataFrame(all_rows, columns=COLUMNS)
     for column in INTEGER_COLUMNS:
         events[column] = pd.to_numeric(events[column]).round().astype("Int64")
 
-    # Renamed folders are read out of turn, so put each participant's sessions together.
-    # A stable sort keeps the time order inside every session.
+    # Renamed folders are read out of turn, so put each participant's sessions together
+    # Stable sort keeps the time order inside every session
     events = events.sort_values(["subject", "session"], kind="stable", ignore_index=True)
 
     write_outputs(events, skipped)

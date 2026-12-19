@@ -1,29 +1,4 @@
-"""
-draw.py
-
-Drawing and styling only. Nothing here calculates anything.
-
-Each function takes the numbers to draw, plus optional extras.
-An extra is drawn only if you pass it:
-
-    draw.curve(x, y)                                # just the line
-    draw.curve(x, y, error=se)                      # + error bars
-    draw.curve(x, y, error=se, line_at=0.5)         # + a dashed line at 0.5
-    draw.curve(x, y, title="My graph")              # + a title
-    draw.curve(x, y, save_as="my_graph")            # + saved to figures/my_graph.png
-
-The kinds of graph:
-
-    draw.curve(...)     a line with a dot at every point
-    draw.dots(...)      one dot per person, ordered from lowest to highest
-    draw.bars(...)      one bar at every x
-    draw.scatter(...)   one dot per row, x against y
-    draw.stacked_bars(...)   one bar per row of a table, cut into parts
-    draw.person_scatter(...) one dot per person, x against y
-
-At the bottom there is one function per finished graph. Each holds that
-graph's title, labels and axis limits, and calls one of the kinds above.
-"""
+"""Drawing and styling for the VCFROP figures. Nothing in here calculates anything."""
 
 from pathlib import Path
 
@@ -32,9 +7,7 @@ import numpy as np
 from matplotlib.ticker import PercentFormatter
 
 
-# =====================================================================
-# SETTINGS
-# =====================================================================
+# --- Settings ---
 
 OUTPUT_DIR = "figures"
 FIGURE_FORMATS = ["png"]        # add "pdf" here to also save a PDF of every graph
@@ -63,24 +36,22 @@ TEXT = "#eee8a2"         # axis labels, legends, text on the graph
 DIM = "#b4b07e"          # axis lines, dashed lines
 GRID = "#eee8a22b"       # TEXT, almost see-through (the last two digits), so it shows on any dark slide
 
-# Each list type looks the same in every graph that compares the two.
 TYPE_COLORS = {"random": YELLOW, "temporal": BLUE}
 TYPE_MARKERS = {"random": "o", "temporal": "s"}
 TYPE_LINES = {"random": ":", "temporal": "--"}
 
 
-# =====================================================================
-# STARTING AND SAVING A GRAPH
-# =====================================================================
+# --- Starting and saving a graph ---
 
 def new_graph(panels=1, width=8, height=5, rows=1):
     """
     Start an empty figure.
 
-    In:  panels   how many graphs side by side
-         rows     how many rows of graphs
-    Out: one axis, or a list of axes when panels is more than 1.
-         With more than 1 row: a list of rows, each with its own axes.
+    panels: how many graphs side by side
+    rows: how many rows of graphs
+
+    Returns one axis, or a list of axes when panels > 1.
+    With more than 1 row: a list of rows, each with its own axes.
     """
     fig, axes = plt.subplots(rows, panels, figsize=(width * panels, height * rows))
     if panels == 1 and rows == 1:
@@ -89,16 +60,7 @@ def new_graph(panels=1, width=8, height=5, rows=1):
 
 
 def new_classic_graph(panels=1):
-    """
-    Start an empty classic memory figure.
-
-    The plot area (the box between the axes) has the same size and the same
-    place in every classic graph, whatever its labels say. So two classic
-    graphs side by side on a slide line up. A figure with 2 panels is
-    exactly two 1-panel figures side by side.
-
-    Out: one axis, or a list of axes when panels is more than 1.
-    """
+    """Start an empty classic memory figure."""
     left, right, bottom, top = CLASSIC_MARGINS
     box_width = CLASSIC_WIDTH - left - right
     box_height = CLASSIC_HEIGHT - bottom - top
@@ -121,8 +83,8 @@ def save(ax, name):
     """
     Write the figure that `ax` belongs to, in every format of FIGURE_FORMATS.
 
-    In:  name   file name without extension. It may include a folder:
-                "classic_mem/1_recall" -> figures/classic_mem/1_recall.png
+    name: file name without extension. It can include a folder:
+    "classic_mem/1_recall" -> figures/classic_mem/1_recall.png
     """
     path = Path(OUTPUT_DIR) / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -140,9 +102,7 @@ def save(ax, name):
     plt.close(fig)
 
 
-# =====================================================================
-# THE SHARED LOOK AND THE OPTIONAL EXTRAS
-# =====================================================================
+# --- The shared look and the optional extras ---
 
 def _base_look(ax):
     """The look every graph gets: dark background, faint grid, no box."""
@@ -163,7 +123,6 @@ def _add_extras(ax, title, xlabel, ylabel, xticks, ylim,
     if title is not None:
         ax.set_title(title, loc="left", fontsize=13, fontweight="bold", color=WHITE)
 
-    # The note goes on a second line under the x label.
     if xlabel is not None or note is not None:
         lines = [text for text in [xlabel, note] if text is not None]
         ax.set_xlabel("\n".join(lines), color=TEXT)
@@ -175,7 +134,6 @@ def _add_extras(ax, title, xlabel, ylabel, xticks, ylim,
     if ylim is not None:
         ax.set_ylim(*ylim)
 
-    # A dashed horizontal line, with its label at the left end.
     if line_at is not None:
         ax.axhline(line_at, color=DIM, linewidth=1.5, linestyle=(0, (6, 4)), zorder=2)
         if line_label is not None:
@@ -188,9 +146,7 @@ def _add_extras(ax, title, xlabel, ylabel, xticks, ylim,
         save(ax, save_as)
 
 
-# =====================================================================
-# A CURVE
-# =====================================================================
+# --- A curve ---
 
 def curve(x, y, error=None, *, ax=None, label=None, color=YELLOW,
           marker="o", line="-", size=8,
@@ -199,25 +155,7 @@ def curve(x, y, error=None, *, ax=None, label=None, color=YELLOW,
     """
     Draw a line with a dot at every point.
 
-    In:  x, y     the points. A missing value (NaN) in y breaks the line there.
-
-    Optional, each drawn only if passed:
-         error        error bar at every point (same length as y)
-         ax           draw on this existing graph instead of a new one
-         label        name of this line; turns the legend on
-         color        colour of this line, its dots and its error bars
-         marker       shape of the dots: "o" round, "s" square
-         line         "-" solid, ":" dotted, "--" dashed
-         size         width of the dots; smaller for a crowded graph
-         title, xlabel, ylabel
-         xticks       where the x-axis numbers go
-         ylim         (lowest, highest) of the y axis
-         line_at      a dashed horizontal line at this height
-         line_label   text on that line
-         note         small text under the x label
-         save_as      file name to save under (see save())
-
-    Out: the graph (ax), so more can be drawn on it.
+    x, y: the points. A missing value (NaN) in y breaks the line there.
     """
     if ax is None:
         ax = new_graph()
@@ -230,7 +168,6 @@ def curve(x, y, error=None, *, ax=None, label=None, color=YELLOW,
         ax.errorbar(x, y, yerr=np.asarray(error, dtype=float), color=color,
                     linewidth=0, elinewidth=1.5, alpha=0.6, zorder=2)
 
-    # The dark edge keeps each dot apart from the line. markersize is a width.
     ax.plot(x, y, color=color, linewidth=2, linestyle=line, zorder=3, label=label,
             marker=marker, markersize=size, markeredgecolor=BACKGROUND, markeredgewidth=1.2)
 
@@ -239,9 +176,7 @@ def curve(x, y, error=None, *, ax=None, label=None, color=YELLOW,
     return ax
 
 
-# =====================================================================
-# ONE DOT PER PERSON
-# =====================================================================
+# --- One dot per person ---
 
 def dots(values, hollow=None, *, ax=None, color=YELLOW, marker="o", size=70,
          filled_label=None, hollow_label=None, order=None, shift=0,
@@ -250,21 +185,7 @@ def dots(values, hollow=None, *, ax=None, color=YELLOW, marker="o", size=70,
     """
     Draw one dot per person, ordered from lowest to highest.
 
-    In:  values   one number per person (a pandas Series named by person)
-
-    Optional, each drawn only if passed:
-         hollow         the people to draw as hollow dots
-         filled_label   legend text for the filled dots
-         hollow_label   legend text for the hollow dots
-         marker         shape of the dots: "o" round, "s" square
-         size           area of the dots; smaller for a crowded graph
-         order          the people in the order to draw them, instead of
-                        lowest to highest (to line up two sets of dots)
-         shift          moves every dot sideways (two sets side by side)
-         ...and the same extras as curve(): ax, color, title, xlabel, ylabel,
-         ylim, line_at, line_label, note, save_as
-
-    Out: the graph (ax).
+    values: one number per person (a pandas Series named by person)
     """
     if ax is None:
         ax = new_graph()
@@ -281,16 +202,13 @@ def dots(values, hollow=None, *, ax=None, color=YELLOW, marker="o", size=70,
         ax.scatter(x[is_hollow], ordered[is_hollow], s=size * 0.7, facecolor=BACKGROUND, marker=marker,
                    edgecolor=color, linewidth=1.6, clip_on=False, zorder=3, label=hollow_label)
 
-    # People have no meaningful position on the x axis, so no numbers there.
     show_legend = filled_label is not None or hollow_label is not None
     _add_extras(ax, title, xlabel, ylabel, [], ylim,
                 line_at, line_label, note, show_legend, save_as)
     return ax
 
 
-# =====================================================================
-# BARS
-# =====================================================================
+# --- Bars ---
 
 def bars(x, y, *, ax=None, color=YELLOW, percent=False,
          title=None, xlabel=None, ylabel=None, xticks=None, ylim=None,
@@ -298,14 +216,7 @@ def bars(x, y, *, ax=None, color=YELLOW, percent=False,
     """
     Draw one bar at every x.
 
-    In:  x, y     where each bar stands and how tall it is
-
-    Optional, each drawn only if passed:
-         percent   True writes the y axis as percentages (0.25 -> 25%)
-         ...and the same extras as curve(): ax, color, title, xlabel, ylabel,
-         xticks, ylim, line_at, line_label, note, save_as
-
-    Out: the graph (ax).
+    x, y: where each bar stands and how tall it is
     """
     if ax is None:
         ax = new_graph()
@@ -321,9 +232,7 @@ def bars(x, y, *, ax=None, color=YELLOW, percent=False,
     return ax
 
 
-# =====================================================================
-# ONE DOT PER ROW (A SCATTER)
-# =====================================================================
+# --- One dot per row (a scatter) ---
 
 def scatter(x, y, *, ax=None, color=YELLOW, limits=None, diagonal=None,
             title=None, xlabel=None, ylabel=None, note=None, save_as=None):
@@ -331,14 +240,7 @@ def scatter(x, y, *, ax=None, color=YELLOW, limits=None, diagonal=None,
     Draw one dot per row, x against y.
     The dots are see-through, so a crowded place looks brighter.
 
-    In:  x, y     one value per dot each
-
-    Optional, each drawn only if passed:
-         limits     (lowest, highest) of BOTH axes; makes the graph square
-         diagonal   text. Draws the line where y equals x, with this text on it
-         ...and ax, color, title, xlabel, ylabel, note, save_as
-
-    Out: the graph (ax).
+    x, y: one value per dot each
     """
     if ax is None:
         ax = new_graph(width=6.5, height=6.5)
@@ -353,7 +255,6 @@ def scatter(x, y, *, ax=None, color=YELLOW, limits=None, diagonal=None,
         ax.set_ylim(*limits)
         ax.set_aspect("equal")
 
-    # The diagonal runs corner to corner; its text sits at the top end.
     if diagonal is not None:
         low = max(ax.get_xlim()[0], ax.get_ylim()[0])
         high = min(ax.get_xlim()[1], ax.get_ylim()[1])
@@ -368,9 +269,7 @@ def scatter(x, y, *, ax=None, color=YELLOW, limits=None, diagonal=None,
     return ax
 
 
-# =====================================================================
-# ONE DOT PER PERSON, X AGAINST Y
-# =====================================================================
+# --- One dot per person, x against y ---
 
 def person_scatter(x, y, hollow=None, *, ax=None, color=YELLOW, marker="o",
                    filled_label=None, hollow_label=None,
@@ -379,17 +278,7 @@ def person_scatter(x, y, hollow=None, *, ax=None, color=YELLOW, marker="o",
     """
     Draw one dot per person, x against y.
 
-    In:  x, y     one number per person each (pandas Series named by person)
-
-    Optional, each drawn only if passed:
-         hollow         the people to draw as hollow dots
-         filled_label   legend text for the filled dots
-         hollow_label   legend text for the hollow dots
-         marker         shape of the dots: "o" round, "s" square
-         xlim, ylim     (lowest, highest) of each axis
-         ...and ax, color, title, xlabel, ylabel, note, save_as
-
-    Out: the graph (ax).
+    x, y: one number per person each (pandas Series named by person)
     """
     if ax is None:
         ax = new_graph()
@@ -414,9 +303,7 @@ def person_scatter(x, y, hollow=None, *, ax=None, color=YELLOW, marker="o",
     return ax
 
 
-# =====================================================================
-# STACKED BARS
-# =====================================================================
+# --- Stacked bars ---
 
 def stacked_bars(parts, *, ax=None, colors=None, striped=None, legend=False,
                  title=None, xlabel=None, ylabel=None, xticks=None, ylim=None,
@@ -424,16 +311,8 @@ def stacked_bars(parts, *, ax=None, colors=None, striped=None, legend=False,
     """
     Draw one bar per row of a table, cut into parts.
 
-    In:  parts    a table. One row per bar, one column per part of the bar.
-                  The first column is drawn at the bottom.
-
-    Optional, each drawn only if passed:
-         colors    one colour per column
-         striped   the columns to draw with stripes
-         legend    True puts the legend to the right of the graph
-         ...and ax, title, xlabel, ylabel, xticks, ylim, note, save_as
-
-    Out: the graph (ax).
+    parts: a table, one row per bar, one column per part of the bar.
+    The first column is drawn at the bottom.
     """
     if ax is None:
         ax = new_graph()
@@ -450,7 +329,6 @@ def stacked_bars(parts, *, ax=None, colors=None, striped=None, legend=False,
                edgecolor=BACKGROUND, linewidth=0.8, zorder=3)
         bottom = bottom + height
 
-    # The legend lists the parts from the top of the bar down.
     if legend:
         handles, labels = ax.get_legend_handles_labels()
         ax.legend(handles[::-1], labels[::-1], frameon=False, labelcolor=TEXT,
@@ -461,19 +339,17 @@ def stacked_bars(parts, *, ax=None, colors=None, striped=None, legend=False,
     return ax
 
 
-# =====================================================================
-# ONE MORE LINE ON A GRAPH THAT IS ALREADY DRAWN
-# =====================================================================
+# --- One more line on a graph that is already drawn ---
 
 def add_line(ax, at, label=None, color=DIM):
     """
     Add a dashed horizontal line. Use it for a second line:
     curve(), dots() and bars() draw their first one themselves (line_at).
 
-    In:  ax      the graph to draw on
-         at      the height of the line
-         label   text on the line (optional)
-         color   colour of the line (the text keeps its own colour)
+    ax: the graph to draw on
+    at: the height of the line
+    label: text on the line (optional)
+    color: colour of the line (the text keeps its own colour)
     """
     ax.axhline(at, color=color, linewidth=1.5, linestyle=(0, (6, 4)), zorder=2)
     if label is not None:
@@ -481,9 +357,7 @@ def add_line(ax, at, label=None, color=DIM):
                 color=TEXT, fontsize=10, va="bottom")
 
 
-# =====================================================================
-# THE CLASSIC MEMORY GRAPHS  (one function per graph)
-# =====================================================================
+# --- The classic memory graphs ---
 # No titles and no text under these graphs: the slide says what they are.
 # All of them are started with new_classic_graph(), so all have the same size.
 
@@ -492,11 +366,7 @@ def recall_probability(per_person, too_few=None, average=None,
     """
     One dot per person.
 
-    In:  per_person   one recall probability per person
-
-    Optional, each drawn only if passed:
-         too_few      the people to draw hollow (too few lists)
-         average      a dashed line at this height
+    per_person: one recall probability per person
     """
     has_hollow = too_few is not None and len(too_few) > 0
 
@@ -516,10 +386,7 @@ def serial_position_curve(mean, error=None,
     """
     Recall by position in the list.
 
-    In:  mean       one value per list position
-
-    Optional, drawn only if passed:
-         error      error bar at every position
+    mean: one value per list position
     """
     curve(mean.index, mean, error, ax=new_classic_graph(),
           xlabel="position of the word in the list",
@@ -533,10 +400,7 @@ def first_recall(mean, error=None,
     """
     Which position is said first.
 
-    In:  mean       one value per list position
-
-    Optional, drawn only if passed:
-         error      error bar at every position
+    mean: one value per list position
     """
     curve(mean.index, mean, error, ax=new_classic_graph(),
           xlabel="position of the word in the list",
@@ -551,10 +415,7 @@ def lag_crp(mean, error=None, close_up=4,
     Where the next recalled word comes from. Two panels:
     every lag on the left, lags within `close_up` on the right.
 
-    In:  mean       one value per lag (lag 0 empty, which breaks the line)
-
-    Optional, drawn only if passed:
-         error      error bar at every lag
+    mean: one value per lag (lag 0 empty, which breaks the line)
     """
     near = [lag for lag in mean.index if abs(lag) <= close_up]
     highest = mean.max() if error is None else (mean + error).max()
@@ -574,22 +435,16 @@ def lag_crp(mean, error=None, close_up=4,
           save_as=save_as)
 
 
-# =====================================================================
-# THE CLASSIC MEMORY GRAPHS, RANDOM AGAINST TEMPORAL LISTS
-# =====================================================================
+# --- The classic memory graphs, random against temporal lists ---
 
 def _curves_by_type(mean, error, ax, nudge=0.12, **extras):
     """
     Two lines on one graph: random lists and temporal lists.
 
-    In:  mean, error   tables: one row per x, one column per list type
-                       (error can be None)
-         ax            the graph to draw on
-         nudge         how far each line is moved sideways, so that the two
-                       sets of error bars do not sit on top of each other
-         extras        xlabel, ylabel, xticks, ylim, size: passed on to curve()
-
-    Out: the graph (ax).
+    mean, error: tables: one row per x, one column per list type (error can be None)
+    ax: the graph to draw on
+    nudge: how far each line is moved sideways, so the error bars don't overlap
+    extras: xlabel, ylabel, xticks, ylim, size: passed on to curve()
     """
     x = np.asarray(mean.index, dtype=float)
 
@@ -606,13 +461,8 @@ def recall_probability_by_type(per_person, too_few=None, average=None,
     """
     recall_probability() with two joined dots per person, one per list type.
 
-    In:  per_person   one row per person, one column per list type
-
-    Optional, each drawn only if passed:
-         too_few      the people to draw hollow (too few lists)
-         average      one value per list type: a dashed line in its colour
+    per_person: one row per person, one column per list type
     """
-    # Two dots per person in the room of one, so the dots are smaller.
     ax = _dots_by_type(per_person, too_few, average, digits=2,
                        ax=new_classic_graph(), size=36,
                        xlabel="Subjects, two joined dots per person",
@@ -627,10 +477,7 @@ def serial_position_curve_by_type(mean, error=None,
     """
     serial_position_curve() with one line per list type.
 
-    In:  mean       one row per list position, one column per list type
-
-    Optional, drawn only if passed:
-         error      same shape as `mean`; error bar at every point
+    mean: one row per list position, one column per list type
     """
     ax = _curves_by_type(mean, error, ax=new_classic_graph(),
                          xlabel="position of the word in the list",
@@ -645,10 +492,7 @@ def first_recall_by_type(mean, error=None,
     """
     first_recall() with one line per list type.
 
-    In:  mean       one row per list position, one column per list type
-
-    Optional, drawn only if passed:
-         error      same shape as `mean`; error bar at every point
+    mean: one row per list position, one column per list type
     """
     highest = mean.max().max() if error is None else (mean + error).max().max()
 
@@ -666,10 +510,7 @@ def lag_crp_by_type(mean, error=None, close_up=4,
     lag_crp() with one line per list type. The same two panels:
     every lag on the left, lags within `close_up` on the right.
 
-    In:  mean       one row per lag (lag 0 empty), one column per list type
-
-    Optional, drawn only if passed:
-         error      same shape as `mean`; error bar at every lag
+    mean: one row per lag (lag 0 empty), one column per list type
     """
     near = [lag for lag in mean.index if abs(lag) <= close_up]
     highest = mean.max().max() if error is None else (mean + error).max().max()
@@ -677,7 +518,6 @@ def lag_crp_by_type(mean, error=None, close_up=4,
 
     left, right = new_classic_graph(panels=2)
 
-    # Two lines of 28 dots each are a crowd, so the dots here are smaller.
     _curves_by_type(mean, error, ax=left, size=6,
                     xlabel="lag: positions between one recalled word and the next",
                     ylabel="chance of that jump",
@@ -692,9 +532,7 @@ def lag_crp_by_type(mean, error=None, close_up=4,
         save(right, save_as)
 
 
-# =====================================================================
-# THE NUMBER MEMORY GRAPHS  (one function per graph)
-# =====================================================================
+# --- The number memory graphs ---
 # No titles on these graphs: the slide says what they are.
 
 def error_histogram(share, outside=None, note=None,
@@ -703,12 +541,8 @@ def error_histogram(share, outside=None, note=None,
     How far off the spoken numbers were. Two panels: every bar on the left,
     the same bars without the "exactly right" one on the right.
 
-    In:  share     one value per error (-20 ... +20); the value at 0 is
-                   the share of numbers that were exactly right
-
-    Optional, each drawn only if passed:
-         outside   the share off by more than the graph shows; adds a sentence
-         note      small text under the graph (who and how much is in it)
+    share: one value per error (-20 ... +20); the value at 0 is the share
+    of numbers that were exactly right
     """
     misses = share.drop(0)
     furthest = int(share.index.max())
@@ -741,11 +575,7 @@ def share_exact(per_person, too_few=None, average=None,
     """
     One dot per person: how often their spoken number was exactly right.
 
-    In:  per_person   one share per person
-
-    Optional, each drawn only if passed:
-         too_few      the people to draw hollow (too few lists)
-         average      a dashed line at this height
+    per_person: one share per person
     """
     has_hollow = too_few is not None and len(too_few) > 0
 
@@ -766,10 +596,7 @@ def typed_vs_true(true_average, typed_average, note=None,
     One dot per list: the typed average against the true average.
     A dot on the diagonal is a list where the person typed it exactly.
 
-    In:  true_average, typed_average   one value per list each
-
-    Optional, drawn only if passed:
-         note   small text under the graph (who and how much is in it)
+    true_average, typed_average: one value per list each
     """
     scatter(true_average, typed_average,
             limits=(0, 50), diagonal="perfect",
@@ -786,13 +613,7 @@ def typed_error(per_person, too_few=None, average=None, benchmark=None,
     One dot per person: how far off their typed averages were.
     Lower is better here.
 
-    In:  per_person   one number per person (average miss, in tip points)
-
-    Optional, each drawn only if passed:
-         too_few           the people to draw hollow (too few lists)
-         average           a dashed line at this height
-         benchmark         a dashed white line at this height
-         benchmark_label   the text on the white line
+    per_person: one number per person (average miss, in tip points)
     """
     has_hollow = too_few is not None and len(too_few) > 0
     highest = max(value for value in [per_person.max(), benchmark] if value is not None)
@@ -812,23 +633,19 @@ def typed_error(per_person, too_few=None, average=None, benchmark=None,
         save(ax, save_as)
 
 
-# =====================================================================
-# THE NUMBER MEMORY GRAPHS, RANDOM AGAINST TEMPORAL LISTS
-# =====================================================================
+# --- The number memory graphs, random against temporal lists ---
 
 def _dots_by_type(per_person, too_few, average, digits, ax=None, **extras):
     """
     Two joined dots per person: random lists on the left, temporal on the right.
     A line going up means a higher value on temporal lists.
 
-    In:  per_person   one row per person, one column per list type
-         too_few      the people to draw hollow, or None
-         average      one value per list type (dashed lines), or None
-         digits       decimals of the averages in the legend
-         ax           draw on this graph instead of a new one
-         extras       title, xlabel, ylabel, ylim, note, size: passed on to dots()
-
-    Out: the graph (ax).
+    per_person: one row per person, one column per list type
+    too_few: the people to draw hollow, or None
+    average: one value per list type (dashed lines), or None
+    digits: decimals of the averages in the legend
+    ax: draw on this graph instead of a new one
+    extras: title, xlabel, ylabel, ylim, note, size: passed on to dots()
     """
     if ax is None:
         ax = new_graph(width=10)
@@ -857,11 +674,7 @@ def error_histogram_by_type(share, outside=None, note=None,
     """
     error_histogram() with one row of panels per list type, on the same scale.
 
-    In:  share     one row per error (-20 ... +20), one column per list type
-
-    Optional, each drawn only if passed:
-         outside   per list type, the share off by more than the graph shows
-         note      small text under the graph (who and how much is in it)
+    share: one row per error (-20 ... +20), one column per list type
     """
     misses = share.drop(0)
     furthest = int(share.index.max())
@@ -892,7 +705,6 @@ def error_histogram_by_type(share, outside=None, note=None,
              ylabel=f"share of numbers, {list_type} lists",
              xticks=ticks, ylim=(0, top))
 
-    # The note goes under the last panel only.
     _add_extras(right, None, "number said minus the true tip", None, None, None,
                 None, None, "\n".join(under) if under else None, False, save_as)
 
@@ -902,12 +714,7 @@ def share_exact_by_type(per_person, too_few=None, average=None, note=None,
     """
     share_exact() with two joined dots per person, one per list type.
 
-    In:  per_person   one row per person, one column per list type
-
-    Optional, each drawn only if passed:
-         too_few      the people to draw hollow (too few lists)
-         average      one value per list type: a dashed line in its colour
-         note         small text under the graph
+    per_person: one row per person, one column per list type
     """
     ax = _dots_by_type(per_person, too_few, average, digits=3,
                        xlabel="people, ordered from lowest to highest",
@@ -922,22 +729,16 @@ def typed_vs_true_by_type(true_average, typed_average, note=None,
     """
     typed_vs_true() with one panel per list type.
 
-    In:  true_average, typed_average   one value per list each,
-                                       labelled by list type
-
-    Optional, drawn only if passed:
-         note   small text under the graph (who and how much is in it)
+    true_average, typed_average: one value per list each, labelled by list type
     """
     panels = new_graph(panels=len(TYPE_COLORS), width=6.5, height=6.3)
 
-    # No titles, so the y label says which list type the panel shows.
     for ax, (list_type, color) in zip(panels, TYPE_COLORS.items()):
         scatter(true_average[list_type], typed_average[list_type], ax=ax, color=color,
                 limits=(0, 50), diagonal="perfect",
                 xlabel="true average tip of the list",
                 ylabel=f"average the person typed, {list_type} lists")
 
-    # The note goes under the last panel only.
     _add_extras(ax, None, "true average tip of the list", None, None, None,
                 None, None, note, False, save_as)
 
@@ -948,14 +749,7 @@ def typed_error_by_type(per_person, too_few=None, average=None, benchmark=None,
     """
     typed_error() with two joined dots per person, one per list type.
 
-    In:  per_person   one row per person, one column per list type
-
-    Optional, each drawn only if passed:
-         too_few           the people to draw hollow (too few lists)
-         average           one value per list type: a dashed line in its colour
-         benchmark         a dashed white line at this height
-         benchmark_label   the text on the white line
-         note              small text under the graph
+    per_person: one row per person, one column per list type
     """
     highest = max(value for value in [per_person.max().max(), benchmark] if value is not None)
 
@@ -970,9 +764,7 @@ def typed_error_by_type(per_person, too_few=None, average=None, benchmark=None,
         save(ax, save_as)
 
 
-# =====================================================================
-# THE NUMBER ERROR GRAPHS  (one function per graph)
-# =====================================================================
+# --- The number error graphs ---
 
 # Colours of the stacked bars, from the bottom of the bar up:
 # right, three sizes of wrong (light to dark blue), no number, not recalled.
@@ -997,13 +789,7 @@ def _who(n_people, error):
 
 
 def _right(within):
-    """
-    The words for one version of "right".
-
-    Out: the text for titles, and the tag for the file name.
-         within=0 -> "exactly right", "exact"
-         within=3 -> "off by 3 at most", "within_3"
-    """
+    """The words for one version of "right"."""
     if within == 0:
         return "exactly right", "exact"
     return f"off by {within} at most", f"within_{within}"
@@ -1014,7 +800,7 @@ def _all_and_by_type(mean, error, title, xlabel, ylabel, note, save_as):
     The shape shared by the number error curves. Two panels:
     all lists on the left, random against temporal lists on the right.
 
-    In:  mean, error   tables with the columns "all lists", "random", "temporal"
+    mean, error: tables with the columns "all lists", "random", "temporal"
     """
     x = np.asarray(mean.index, dtype=float)
     if error is None:
@@ -1026,7 +812,6 @@ def _all_and_by_type(mean, error, title, xlabel, ylabel, note, save_as):
           title=f"{title}: all lists",
           xlabel=xlabel, ylabel=ylabel, xticks=mean.index, ylim=(0, 1.05))
 
-    # The two lines are nudged apart sideways, so their error bars stay readable.
     curve(x - 0.12, mean["random"], error["random"], ax=right, label="random lists",
           color=TYPE_COLORS["random"], marker=TYPE_MARKERS["random"], line=TYPE_LINES["random"])
     curve(x + 0.12, mean["temporal"], error["temporal"], ax=right, label="temporal lists",
@@ -1035,7 +820,6 @@ def _all_and_by_type(mean, error, title, xlabel, ylabel, note, save_as):
           xlabel=xlabel, ylabel=ylabel, xticks=mean.index, ylim=(0, 1.05),
           note=note)
 
-    # These curves sit near the top, so the legend goes at the bottom.
     right.legend(frameon=False, loc="lower right", labelcolor=TEXT)
     if save_as is not None:
         save(right, save_as)
@@ -1047,13 +831,12 @@ def _right_together(mean, error, xlabel, save_as):
     The lines never cross: a number that is exactly right is also off by 3
     at most, so a looser version is always the higher line.
 
-    In:  mean, error   tables: one row per x, one column per version of
-                       "right" (0, 3, 10). error can be None.
+    mean, error: tables, one row per x, one column per version of "right"
+    (0, 3, 10). error can be None.
     """
     ax = new_graph(width=7, height=4.2)
     x = np.asarray(mean.index, dtype=float)
 
-    # All of these lines sit near the top, so the y axis starts at 0.5, not 0.
     lowest = mean.min().min() if error is None else (mean - error).min().min()
     bottom = 0.5 if lowest > 0.6 else 0
 
@@ -1067,7 +850,6 @@ def _right_together(mean, error, xlabel, save_as):
               xlabel=xlabel, ylabel="share of spoken numbers that were right",
               xticks=mean.index, ylim=(bottom, 1.03))
 
-    # The legend is one row in the empty room at the bottom, strictest first.
     handles, labels = ax.get_legend_handles_labels()
     ax.legend(handles[::-1], labels[::-1], ncol=len(versions), frameon=False,
               loc="lower center", labelcolor=TEXT)
@@ -1081,11 +863,7 @@ def right_by_position_together(mean, error=None, save_as="number_errors/1_by_pos
     Share of spoken numbers that were right, at each list position.
     One graph, all lists, one line per version of "right".
 
-    In:  mean       table: one row per list position, one column per
-                    version of "right" (0, 3, 10)
-
-    Optional, drawn only if passed:
-         error      same shape as `mean`; error bar at every point
+    mean: table: one row per list position, one column per version of "right" (0, 3, 10)
     """
     _right_together(mean, error, "position of the word in the list", save_as)
 
@@ -1095,11 +873,7 @@ def right_by_order_together(mean, error=None, save_as="number_errors/3_by_recall
     Share of spoken numbers that were right, at each place in the recall.
     One graph, all lists, one line per version of "right".
 
-    In:  mean       table: one row per recall order, one column per
-                    version of "right" (0, 3, 10)
-
-    Optional, drawn only if passed:
-         error      same shape as `mean`; error bar at every point
+    mean: table: one row per recall order, one column per version of "right" (0, 3, 10)
     """
     _right_together(mean, error, "recall order (1 = the first word recalled in the list)", save_as)
 
@@ -1109,14 +883,7 @@ def right_by_position(mean, error=None, within=0, n_people=None, save_as="auto")
     Share of spoken numbers that were right, at each list position.
     Two panels: all lists; random against temporal lists.
 
-    In:  mean       table: one row per list position, columns
-                    "all lists", "random", "temporal"
-
-    Optional, each drawn only if passed:
-         error      same shape as `mean`; error bar at every point
-         within     which version of "right" this is (0, 3 or 10): sets the wording
-         n_people   adds "N people." under the graph
-         save_as    "auto" = number_errors/1_by_position_<version>
+    mean: table: one row per list position, columns "all lists", "random", "temporal"
     """
     words, tag = _right(within)
     if save_as == "auto":
@@ -1134,12 +901,11 @@ def _outcome_panels(shares, names, leave_out, note, save_as):
     """
     One figure of stacked bars, with one panel per name.
 
-    In:  shares      tables by name (see outcomes_by_position)
-         names       which of those tables to draw, left to right
-         leave_out   the outcomes not to draw (a list, can be empty)
-         note        small text under the last panel, or None
+    shares: tables by name (see outcomes_by_position)
+    names: which of those tables to draw, left to right
+    leave_out: the outcomes not to draw (a list, can be empty)
+    note: small text under the last panel, or None
     """
-    # Room for the legend is added once, to the right of the last panel.
     panels = new_graph(panels=len(names), width=5 + 3 / len(names), height=5)
     if len(names) == 1:
         panels = [panels]
@@ -1155,7 +921,6 @@ def _outcome_panels(shares, names, leave_out, note, save_as):
         kept = [column for column in every.columns if column not in leave_out]
         table = every[kept]
 
-        # A figure with one panel needs no title; with more, the title tells them apart.
         title = None
         if len(names) > 1:
             title = name.capitalize() if "lists" in name else f"{name.capitalize()} lists"
@@ -1177,18 +942,12 @@ def outcomes_by_position(shares, leave_out=None, n_people=None,
     """
     What happened to every shown word, at each list position, as stacked bars.
     Two figures:
-        <save_as>           all lists, one panel
-        <save_as>_by_type   random lists and temporal lists, two panels
+    <save_as>           all lists, one panel
+    <save_as>_by_type   random lists and temporal lists, two panels
 
-    In:  shares     tables by name: {"all lists": table, "random": ..., "temporal": ...}
-                    Each table: one row per list position, one column per
-                    outcome, in stacking order. Columns 2 to 4 are the
-                    wrong numbers; they are drawn striped.
-
-    Optional, each used only if passed:
-         leave_out  the outcomes not to draw. The other outcomes keep their
-                    height and colour, so a bar then stops below 1.
-         n_people   adds "N people." under each figure
+    shares: {"all lists": table, "random": ..., "temporal": ...}
+    Each table has one row per list position and one column per outcome,
+    in stacking order. Columns 2 to 4 are the wrong numbers (drawn striped).
     """
     note = None if n_people is None else f"Average of {n_people} people. Striped = the number was wrong."
     leave_out = [] if leave_out is None else leave_out
@@ -1205,15 +964,7 @@ def right_by_order(mean, error=None, within=0, n_people=None, save_as="auto"):
     Share of spoken numbers that were right, at each place in the recall.
     Two panels: all lists; random against temporal lists.
 
-    In:  mean       table: one row per recall order, columns
-                    "all lists", "random", "temporal"
-
-    Optional, each drawn only if passed:
-         error      same shape as `mean`; error bar at every point
-         within     which version of "right" this is (0, 3 or 10): sets the wording
-         n_people   how many people are at each recall order (one value per
-                    row of `mean`): adds the first and last count under the graph
-         save_as    "auto" = number_errors/3_by_recall_order_<version>
+    mean: table: one row per recall order, columns "all lists", "random", "temporal"
     """
     words, tag = _right(within)
     if save_as == "auto":
@@ -1234,18 +985,10 @@ def right_by_order(mean, error=None, within=0, n_people=None, save_as="auto"):
                      save_as=save_as)
 
 
-# =====================================================================
-# THE DECISION GRAPHS  (one function per graph)
-# =====================================================================
+# --- The decision graphs ---
 
 def _recalled(within):
-    """
-    The words for one way of counting a word as recalled.
-
-    Out: the text for the x axis, and the tag for the file name.
-         within=None -> "share of shown words recalled", "words"
-         within=3    -> "... number off by 3 at most", "within_3"
-    """
+    """The words for one way of counting a word as recalled."""
     if within is None:
         return "share of shown words recalled", "words"
     if within == 0:
@@ -1254,11 +997,7 @@ def _recalled(within):
 
 
 def _link(link, which):
-    """
-    One kind of list's row of the `link` table, as text.
-
-    Out: for example "-0.26 (p = .31, 17 people)"
-    """
+    """One kind of list's row of the `link` table, as text."""
     row = link.loc[which]
     p = "< .001" if row.p < 0.001 else "= " + f"{row.p:.2f}".lstrip("0")
     return f"{row.rho:+.2f} (p {p}, {int(row.n)} people)"
@@ -1272,14 +1011,7 @@ def recall_vs_typed_error(recall, off_by, too_few=None, link=None, within=None,
     In the second panel every person has two dots, one per list type,
     joined by a thin line.
 
-    In:  recall, off_by   tables: one row per person, columns
-                          "all lists", "random", "temporal"
-
-    Optional, each drawn only if passed:
-         too_few   the people to draw hollow (too few lists)
-         link      table with rho, p and n per kind of list; written under the panels
-         within    which way of counting "recalled" this is (None, 0, 3 or 10): sets the wording
-         save_as   "auto" = decision_mem/1_recall_vs_typed_error_<version>
+    recall, off_by: tables: one row per person, columns "all lists", "random", "temporal"
     """
     xlabel, tag = _recalled(within)
     if save_as == "auto":
@@ -1306,7 +1038,6 @@ def recall_vs_typed_error(recall, off_by, too_few=None, link=None, within=None,
                    xlabel=xlabel, ylabel=ylabel, xlim=(0, 1), ylim=(0, top),
                    note=left_note)
 
-    # Join each person's random dot to their temporal dot, behind the dots.
     for person in recall.index:
         right.plot(recall.loc[person, ["random", "temporal"]],
                    off_by.loc[person, ["random", "temporal"]],
@@ -1329,18 +1060,15 @@ def regression(result, pull, save_as="decision_mem/2_regression"):
     The regression from decision_mem. Two panels.
     Left:  the pull, one dot per list. The line has slope b_recalled.
     Right: how much the typed average follows the true average, and how much
-           it follows the recalled words, for each kind of list.
+    it follows the recalled words, for each kind of list.
 
-    In:  result   table: one row for each of "all lists", "random", "temporal",
-                  with b_true, b_recalled and the half width of their 95%
-                  confidence intervals (range_true, range_recalled)
-         pull     table: one row per list, with recalled_minus_true and
-                  typed_adjusted
+    result: one row for each of "all lists", "random", "temporal", with b_true,
+    b_recalled and the half widths of their 95% CIs (range_true, range_recalled)
+    pull: one row per list, with recalled_minus_true and typed_adjusted
     """
     left, right = new_graph(panels=2, width=6.5, height=5.5)
     everyone = result.loc["all lists"]
 
-    # Left: the dots, and the fitted line from the lowest to the highest x.
     scatter(pull.recalled_minus_true, pull.typed_adjusted, ax=left, color=WHITE,
             title="The pull of the recalled words, one dot per list",
             xlabel="average tip of the recalled words minus the true average",
@@ -1350,7 +1078,6 @@ def regression(result, pull, save_as="decision_mem/2_regression"):
     ends = np.array([pull.recalled_minus_true.min(), pull.recalled_minus_true.max()])
     left.plot(ends, everyone.b_recalled * ends, color=YELLOW, linewidth=2.5, zorder=4)
 
-    # Right: three dots per ingredient, side by side.
     looks = {"all lists": (-0.22, WHITE, "D"),
              "random": (0, TYPE_COLORS["random"], TYPE_MARKERS["random"]),
              "temporal": (0.22, TYPE_COLORS["temporal"], TYPE_MARKERS["temporal"])}
