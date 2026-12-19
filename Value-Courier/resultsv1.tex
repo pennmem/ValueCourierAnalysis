@@ -1,0 +1,36 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,float,graphicx}
+
+\begin{document}
+
+%For methods; another 8 participants stopped during or after the practice session.
+
+Subjects performed well on both tasks. They exhibited low errors in tip estimation as measured by the absolute value of the difference between estimated and actual mean tip across studied items, $M=2.87,SD=1.64$. In addition, recall probability was reasonably high, $M=0.73,SD=0.16$. Notably, these two measures were negatively correlated across subjects (Figure~\ref{fig:corr_tiperr_prec}), suggesting that the tip value estimates depend on information retrieved from memory search processes. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=.5\textwidth]{figures/corr_tiperr_precv1.pdf}
+    \caption{\textbf{Correlation between the absolute value of tip error and recall probability.}}
+    \label{fig:corr_tiperr_prec}
+\end{figure}
+
+We next characterized how online processes may also contribute to tip value estimates, in addition to memory search processes. If subjects maintain an online estimate of tip values, then variability in estimation error should be little more than random noise. By contrast, if memory search processes contribute to tip value estimation, then those items dominant in memory search processes, here recalled items, should contribute more strongly to the estimated tip. Thus, variability in tip error estimation should reflect the values of recalled items. To distinguish between these possibilities, we queried the results of a linear regression of the tip value estimate for each list with one factor as the tip values from all items studied in the list, and another factor as the tip values only from the items recalled for that list (see Method).
+
+\begin{table}[h]
+\begin{tabular}{lll} 
+Effect & Mean (SE) & $p$  \\ \hline 
+Intercept & 0.559 (0.892) & 0.531 \\ 
+Tip, Studied Items & 0.902 (0.076) & $<0.0001$ \\
+Tip, Recalled Items & 0.155 (0.074) & 0.036 \\ 
+Interaction: Tip, Studied vs. Recalled & -0.003 (0.001) & 0.082
+\end{tabular}
+\caption{Linear regression of tip value estimate as a function of tip values averaged across all studied and all recalled items.}
+\label{tab:linreg_estval}
+\end{table}
+
+The results of this regression yield a model accounting for a high proportion of the variance, $R^2=0.84$, and are reported in Table~\ref{tab:linreg_estval}. The tip estimate from all studied items accounts for a significant and large proportion of the variance in the tip value estimates. Theoretically this is consistent with the online account for tip estimates, and empirically this is consistent with low tip value error estimates. Nonetheless, the contribution of tip value from recalled items only also yields a significant beta value. This suggests that tip value estimates were biased towards the tip values associated with those items dominant in memory search processes. Finally, the relatively low and nonsignificant interaction between these two factors is consistent with the assumption that they reflect relatively distinct cognitive contributions to tip value estimates. Taken together, these results reveal significant contributions from both online and memory search processes.
+% perhaps too implicit in the R2=.84 or not to oversell, that the factors sum nearly to 1 and the intercept is not significant?
+
+%SPC, PFR and lag-CRP all look as expected, but I'm not sure it's worth showing these unless a reviewer asks
+
+\end{document}
