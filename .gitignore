@@ -3,4 +3,4 @@
 /vcfrop_events.json
 .vscode/
 *.xlsx
-*.csv
+/vcfrop_events_scored.csv
