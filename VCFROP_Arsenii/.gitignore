@@ -1,0 +1,6 @@
+/cml/
+/vcfrop_build_log.txt
+/vcfrop_events.json
+.vscode/
+*.xlsx
+/vcfrop_events_scored.csv
